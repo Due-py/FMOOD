@@ -8,6 +8,7 @@ import { cn } from "@/components/ui/cn";
 // BẢNG CAM KẾT RIÊNG TƯ khi học sinh vừa đăng nhập (Duy duyệt mẫu 04/11, bản 2).
 // Form đăng nhập gọi markPrivacyPromise() trước khi chuyển trang; trang học sinh đầu tiên (Hôm nay hoặc Làm quen) thấy dấu này
 // thì mở bảng một lần, bấm nút (hoặc Esc) là đóng và xóa dấu. Dấu ở sessionStorage: chỉ trong tab đó, chỉ ngay sau đăng nhập.
+// Nhóm làm app giữ khóa quản trị nên về kỹ thuật vẫn đọc được: với nhóm chỉ được viết "cam kết không đọc", không viết "không đọc được".
 // Mọi câu phải đúng với app (xem trang Quyền riêng tư): F-Mood CÓ lưu lời học sinh để chính các em xem lại, CÓ tính số liệu chung
 // (thầy cô chỉ thấy con số, không biết là ai), AI đọc tin nhắn để trả lời, và có ngoại lệ khi có dấu hiệu nguy hiểm.
 
@@ -26,7 +27,8 @@ const PROMISES: { text: React.ReactNode; exception?: boolean }[] = [
   {
     text: (
       <>
-        <b>Thầy cô, bạn bè và nhóm làm F-Mood không đọc được</b> lời bạn trò chuyện, nhật ký, tâm trạng hay bài luyện của bạn.
+        <b>Thầy cô và bạn bè không đọc được</b> lời bạn trò chuyện, nhật ký, tâm trạng hay bài luyện của bạn.{" "}
+        <b>Nhóm làm F-Mood cam kết không đọc</b>, chỉ lấy số tổng hợp.
       </>
     ),
   },
