@@ -1,6 +1,7 @@
 "use client";
 
 import type { CharacterKey } from "@/lib/ai/chat-style";
+import type { MascotMood } from "@/lib/mascot";
 import { useAssistant } from "./AssistantContext";
 
 // HÌNH NHÂN VẬT VẼ BẰNG SVG (mẫu giao diện vui, Duy duyệt 02/11): cả người, mặt cười, má hồng, một tay vẫy.
@@ -15,6 +16,8 @@ type Props = {
   className?: string;
   /** khẽ nhún lên xuống (tắt khi người dùng chọn giảm chuyển động) */
   float?: boolean;
+  /** tâm trạng: chỉ Kiến đổi tư thế theo (mặc định vui) */
+  mood?: MascotMood;
 };
 
 function Face({ cx = 50, cy = 42 }: { cx?: number; cy?: number }) {
@@ -33,23 +36,9 @@ function Face({ cx = 50, cy = 42 }: { cx?: number; cy?: number }) {
   );
 }
 
-function Kien() {
-  return (
-    <g>
-      <path d="M44 22 C40 10 32 6 26 8" stroke="#5a469c" strokeWidth={3} fill="none" strokeLinecap="round" />
-      <path d="M56 22 C60 10 68 6 74 8" stroke="#5a469c" strokeWidth={3} fill="none" strokeLinecap="round" />
-      <circle cx={25} cy={8} r={5} fill="#8f78dd" />
-      <circle cx={75} cy={8} r={5} fill="#8f78dd" />
-      <ellipse cx={50} cy={94} rx={15} ry={13} fill="#7c64cf" />
-      <ellipse cx={50} cy={74} rx={11} ry={10} fill="#8f78dd" />
-      <path d="M40 72 C30 66 26 58 30 52" stroke="#5a469c" strokeWidth={4} fill="none" strokeLinecap="round" />
-      <path d="M60 72 C72 70 78 60 80 50" stroke="#5a469c" strokeWidth={4} fill="none" strokeLinecap="round" />
-      <circle cx={80} cy={47} r={5} fill="#8f78dd" />
-      <path d="M44 104 l-6 10 M56 104 l6 10" stroke="#5a469c" strokeWidth={4} strokeLinecap="round" />
-      <circle cx={50} cy={42} r={24} fill="#8f78dd" />
-      <Face />
-    </g>
-  );
+// Kiến: hình nhân vật kiến cam trong bộ "Tài nguyên Mascot" của slide Fmood.pptx (ảnh ở public/mascot/kien.png).
+function Kien({ mood = "happy" }: { mood?: MascotMood }) {
+  return <image href={`/mascot/kien-${mood}.png`} x={0} y={0} width={100} height={120} preserveAspectRatio="xMidYMax meet" />;
 }
 
 function Soc() {
@@ -95,9 +84,9 @@ function Cu() {
   );
 }
 
-const ART: Record<CharacterKey, () => React.JSX.Element> = { kien: Kien, soc: Soc, cu: Cu };
+const ART: Record<CharacterKey, (p: { mood?: MascotMood }) => React.JSX.Element> = { kien: Kien, soc: Soc, cu: Cu };
 
-export function MascotArt({ size = 110, character, className = "", float = false }: Props) {
+export function MascotArt({ size = 110, character, className = "", float = false, mood }: Props) {
   const mine = useAssistant();
   const key = character ?? mine.key;
   const Art = ART[key] ?? Kien;
@@ -110,7 +99,7 @@ export function MascotArt({ size = 110, character, className = "", float = false
       aria-label={`${mine.key === key ? mine.name : key} vẫy tay`}
       className={`${float ? "may-float" : ""} shrink-0 ${className}`}
     >
-      <Art />
+      <Art mood={mood} />
     </svg>
   );
 }

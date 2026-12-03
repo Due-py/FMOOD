@@ -84,7 +84,7 @@ export function ChatPanelBody({ panel }: { panel: SelPanel | null }) {
     // mẫu: nhân vật nhỏ "nói" lời nhắc trong bong bóng tím nhạt
     return (
       <div className="mt-3 flex items-start gap-2.5">
-        <MascotArt size={52} className="-mt-1" />
+        <MascotArt size={52} mood="caring" className="-mt-1" />
         <p className="rounded-2xl rounded-bl-[4px] bg-c1 px-3 py-2.5 text-[13.5px]">
           Khi bạn xác nhận điều mình kể, chọn một cách hay chốt một bước nhỏ, mình ghi lại ở đây nha 📌
         </p>

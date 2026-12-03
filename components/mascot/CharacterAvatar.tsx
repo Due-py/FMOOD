@@ -39,7 +39,12 @@ export function CharacterAvatar({ mood = "happy", size = 120, float = true, clas
       style={{ width: size, height: size, fontSize: size * 0.56 }}
       className={`${float ? "may-float" : ""} relative inline-flex shrink-0 select-none items-center justify-center rounded-full leading-none ring-1 ring-line ${style.bg} ${className}`}
     >
-      <span aria-hidden>{c.emoji}</span>
+      {(character ?? mine.key) === "kien" ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={`/mascot/kien-${mood}.png`} alt="" aria-hidden className="h-full w-full scale-[1.2] rounded-full object-cover object-[50%_12%]" />
+      ) : (
+        <span aria-hidden>{c.emoji}</span>
+      )}
       {style.badge && size >= 40 && (
         <span aria-hidden className="absolute -right-0.5 -top-0.5 leading-none" style={{ fontSize: Math.max(12, size * 0.22) }}>
           {style.badge}

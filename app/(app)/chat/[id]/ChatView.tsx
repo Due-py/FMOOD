@@ -438,7 +438,7 @@ export function ChatView({
               </div>
               <div className="relative">
                 <span aria-hidden className="absolute inset-3 rounded-full bg-[radial-gradient(circle_at_50%_45%,var(--surface)_0_55%,transparent_72%)]" />
-                <MascotArt size={125} character={style.character} float className="relative h-auto w-[98px] sm:w-[125px]" />
+                <MascotArt size={125} character={style.character} mood="cheer" float className="relative h-auto w-[98px] sm:w-[125px]" />
                 <span aria-hidden className={cn(styles.wave, "absolute -right-2 top-2 text-2xl sm:text-3xl")}>👋</span>
                 <span aria-hidden className="absolute -left-2 top-7 -rotate-12 text-lg">✨</span>
                 <span aria-hidden className="absolute bottom-3 left-3 text-sm">⭐</span>

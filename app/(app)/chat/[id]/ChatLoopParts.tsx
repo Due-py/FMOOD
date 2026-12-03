@@ -418,7 +418,7 @@ export function FillBlankPanel({ sentences, onPick, onClose }: { sentences: stri
   return (
     <div role="dialog" aria-label="Câu gợi ý để bắt đầu" className="rounded-[26px] bg-surface p-3.5 shadow-[0_14px_40px_rgb(61_52_80/0.16)] dark:ring-1 dark:ring-line">
       <div className="mb-2.5 flex items-center gap-2.5">
-        <MascotArt size={34} className="-my-1" />
+        <MascotArt size={34} mood="caring" className="-my-1" />
         <p className="flex-1 text-[15px] font-bold leading-snug">Chọn một câu rồi điền vào chỗ ___ nhé</p>
         <button type="button" onClick={onClose} className="min-h-9 rounded-full bg-bg px-3 text-[13px] font-bold text-muted transition hover:text-ink">
           Đóng
