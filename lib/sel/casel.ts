@@ -113,7 +113,7 @@ export const CASEL: Record<Casel, CaselCompetency> = {
   },
   relationship_skills: {
     key: "relationship_skills",
-    name: "Kỹ năng tương quan",
+    name: "Kỹ năng xây dựng mối quan hệ",
     friendly: "Kết nối",
     emoji: "💞",
     tone: 4,
