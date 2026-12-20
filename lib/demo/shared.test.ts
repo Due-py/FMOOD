@@ -99,3 +99,12 @@ test("hoàn tác tua: chỉ dời dòng có trước lúc tua", () => {
   assert.equal(shouldShiftBack("2026-10-19T09:00:00.000Z", tuaAt), true);
   assert.equal(shouldShiftBack("2026-10-26T10:05:00.000Z", tuaAt), false);
 });
+
+test("GVBM Wellbeing (Demo 3): chỉ thấy lớp mình dạy; chưa được gán lớp thì không thấy lớp nào", () => {
+  const s = classScopeFor("wellbeing", { demo: false, demoClassIds: DEMO, ownClassIds: ["lop-8a1"] });
+  assert.equal(allowsClass(s, "lop-8a1"), true);
+  assert.equal(allowsClass(s, "lop-8a2"), false);
+  assert.equal(allowsClass(s, null), false);
+  assert.equal(allowsClass(s, "lop-mau-1"), false);
+  assert.deepEqual(classScopeFor("wellbeing", { demo: true, demoClassIds: DEMO, ownClassIds: [] }), { kind: "only", ids: [] });
+});

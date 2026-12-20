@@ -90,7 +90,7 @@ async function main() {
   const pw = () => randomBytes(18).toString("base64url");
   let actionControl = false;
 
-  async function user(role: "student" | "teacher" | "counselor", nickname: string, classId: string | null) {
+  async function user(role: "student" | "teacher" | "counselor" | "wellbeing", nickname: string, classId: string | null) {
     const id = randomUUID();
     const password = pw();
     const email = role === "student" ? studentEmail(id) : `pq-${role}-${tag.toLowerCase()}-${made.users.length}@fmood.invalid`;
@@ -141,7 +141,7 @@ async function main() {
     const alertX = await alert(sx, classX, mark("CBX"));
     const alertY = await alert(sy, classY, mark("CBY"));
 
-    const help = async (s: { id: string; nickname: string }, classId: string, to: "teacher" | "counselor", m: string) => {
+    const help = async (s: { id: string; nickname: string }, classId: string, to: "teacher" | "counselor" | "wellbeing", m: string) => {
       const { data, error } = await admin
         .from("help_requests")
         .insert({ student_id: s.id, class_id: classId, nickname: s.nickname, to_role: to, when_pref: "break", note: `Lời nhờ thử ${m}` })
@@ -263,6 +263,49 @@ async function main() {
       record(G4, `Mở ${p}`, blockedPage(r), `HTTP ${r.status}${r.location ? ` → ${r.location}` : ""}`);
     }
 
+    // ── 5. GVBM Wellbeing (Demo 3): chỉ số gộp của lớp mình dạy, không đọc gì riêng của học sinh ──
+    const G5 = "GVBM Wellbeing lớp X cố xem dữ liệu riêng";
+    const gvbm = await user("wellbeing", "GVBM THỬ X", null);
+    const { error: wErr } = await admin.from("classes").update({ wellbeing_teacher_id: gvbm.id }).eq("id", classX);
+    if (wErr) throw new Error("Chưa chạy migration 0030 (vai trò wellbeing, cột wellbeing_teacher_id). Chạy trong Supabase rồi thử lại.");
+    await help(sx, classX, "wellbeing", mark("LNWB"));
+    const cWell = await cookieFor(gvbm.email, gvbm.password);
+    const wClass = await page(cWell, `/staff/classes/${classX}`);
+    const wInbox = await page(cWell, "/staff/loi-nho");
+    const wControls = [
+      ["GVBM lớp X mở trang lớp X (cảm xúc chung, tiến độ bài luyện)", wClass.status === 200 && wClass.body.includes(`PQX${tag}`) && wClass.body.includes("Tiến độ bài luyện")],
+      ["GVBM lớp X thấy lời nhờ học sinh lớp X gửi mình", wInbox.status === 200 && wInbox.body.includes(mark("LNWB"))],
+    ] as const;
+    for (const [name, ok] of wControls) console.log(`Đối chứng: ${name}: ${ok ? "đúng" : "SAI"}`);
+    if (wControls.some(([, ok]) => !ok)) throw new Error("Đối chứng GVBM thất bại: kết quả không đáng tin, dừng lại.");
+    record(G5, "Trang lớp X có nội dung cảnh báo của học sinh", !wClass.body.includes(mark("CBX")) && !wClass.body.includes("Cảnh báo chưa xong"), wClass.body.includes("Cảnh báo chưa xong") ? "THẤY mục cảnh báo" : "không có mục cảnh báo", "đối chứng: GVBM mở được trang lớp mình");
+    const wAlerts = await page(cWell, "/staff/alerts");
+    record(G5, "Mở trang Cảnh báo", blockedPage(wAlerts) && !wAlerts.body.includes(mark("CBX")), `HTTP ${wAlerts.status}${wAlerts.location ? ` → ${wAlerts.location}` : ""}`);
+    record(G5, "Hộp lời nhờ có lời nhờ gửi GVCN hoặc phòng tham vấn", !wInbox.body.includes(mark("LNX")) && !wInbox.body.includes(mark("LNTV")), wInbox.body.includes(mark("LNX")) || wInbox.body.includes(mark("LNTV")) ? "thấy" : "không thấy", "đối chứng: thấy lời nhờ gửi chính mình");
+    const wY = await page(cWell, `/staff/classes/${classY}`);
+    record(G5, "Mở trang lớp Y (lớp không dạy)", !(wY.status === 200 && wY.body.includes(`PQY${tag}`)), `HTTP ${wY.status}`);
+    const wa = await alertRow(alertX);
+    const w1 = await callAction(cWell, A.updateAlert, [alertX, { status: "seen", note: "GVBM thử nhận" }]);
+    const wa2 = await alertRow(alertX);
+    record(G5, "Gọi thẳng thao tác nhận cảnh báo lớp X", wa2?.status === wa?.status && wa2?.note === wa?.note, `máy chủ trả ${w1.status}; cảnh báo ${wa2?.status !== wa?.status ? "BỊ ĐỔI" : "không đổi"}`);
+    const wh = await helpRow(helpXteacher);
+    const w2 = await callAction(cWell, A.replyHelpRequest, [helpXteacher, "GVBM trả lời thay GVCN"]);
+    const wh2 = await helpRow(helpXteacher);
+    record(G5, "Gọi thẳng thao tác trả lời lời nhờ gửi GVCN lớp X", wh2.reply === wh.reply && wh2.status === wh.status, `máy chủ trả ${w2.status}; lời nhờ ${wh2.reply !== wh.reply ? "BỊ ĐỔI" : "không đổi"}`);
+    const wpw = (await admin.auth.admin.getUserById(sx.id)).data.user?.app_metadata?.must_change_password ?? false;
+    const w3 = await callAction(cWell, A.resetStudentPassword, [sx.id]);
+    const wpw2 = (await admin.auth.admin.getUserById(sx.id)).data.user?.app_metadata?.must_change_password ?? false;
+    record(G5, "Gọi thẳng thao tác đặt lại mật khẩu học sinh lớp X", wpw === wpw2 && !/"password"/.test(w3.text), `máy chủ trả ${w3.status}; mật khẩu ${wpw2 !== wpw ? "BỊ ĐẶT LẠI" : "không đổi"}`);
+    for (const [p, what] of [
+      ["/staff/research", "Kết quả nghiên cứu"],
+      ["/staff/cham-bai", "Chấm bài đo"],
+      ["/staff/members", "Quản lý tài khoản"],
+      ["/staff/tong-quan", "Tổng quan app"],
+    ] as const) {
+      const r = await page(cWell, p);
+      record(G5, `Mở trang ${what}`, blockedPage(r), `HTTP ${r.status}${r.location ? ` → ${r.location}` : ""}`);
+    }
+
     // ── ĐỐI CHỨNG cho phần gọi thẳng thao tác: đúng người, đúng quyền gọi cùng cách thì PHẢI đổi được dữ liệu.
     // Nếu không, các dòng "không đổi" ở trên có thể chỉ do cách gọi bị hỏng chứ không phải do bị chặn.
     const okAlert = await callAction(cCounselor, A.updateAlert, [alertY, { status: "seen", note: "tư vấn viên nhận (đối chứng)" }]);
@@ -300,7 +343,7 @@ async function main() {
       "",
       `Phiên bản: \`${versionCode()}\` · Web: ${BASE} (bản build trên máy, dùng cơ sở dữ liệu thật) · Lệnh: \`npm run proof:roles -- ${BASE}\``,
       "",
-      "Tạo 2 lớp thử (X, Y), 1 GVCN lớp X, 1 tư vấn viên (đối chứng), 1 học sinh mỗi lớp, cảnh báo và lời nhờ thử có mã nhận diện.",
+      "Tạo 2 lớp thử (X, Y), 1 GVCN lớp X, 1 GVBM Wellbeing lớp X (Demo 3), 1 tư vấn viên (đối chứng), 1 học sinh mỗi lớp, cảnh báo và lời nhờ thử có mã nhận diện.",
       "Trang được mở bằng HTTP như trình duyệt; thao tác được gọi THẲNG bằng mã thao tác của bản build (bỏ qua giao diện), rồi đọc lại cơ sở dữ liệu xem có gì bị đổi.",
       "Đối chứng trước khi thử: GVCN mở được lớp mình và thấy lời nhờ lớp mình gửi mình; tư vấn viên đọc được nội dung cảnh báo.",
       "Đối chứng sau khi thử (cùng cách gọi thẳng thao tác): tư vấn viên nhận được cảnh báo, GVCN trả lời được lời nhờ lớp mình. Nhờ vậy “không đổi” ở bảng dưới là do bị chặn, không phải do cách gọi hỏng.",

@@ -3,7 +3,7 @@ import { addDays, dayKey, startOfDayIso, weekdayLabel } from "@/lib/dates";
 import { getEmotion, latestPerDay, type EmotionGroup } from "@/lib/emotions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Profile, Role } from "@/lib/auth";
-import { alertForViewer, canHandleAlerts, MIN_GROUP } from "@/lib/staff-privacy";
+import { alertForViewer, canHandleAlerts, canSeeAlerts, MIN_GROUP } from "@/lib/staff-privacy";
 import { classScope, dataScope, inClassScope } from "@/lib/demo/server";
 import { allowsClass } from "@/lib/demo/shared";
 
@@ -45,6 +45,8 @@ export type ClassSummary = {
   grade: number | null;
   negative_streak_days: number;
   homeroom: { id: string; name: string } | null;
+  /** GVBM Wellbeing của lớp (Demo 3, migration 0030) */
+  wellbeing: { id: string; name: string } | null;
   studentCount: number;
   openAlerts: number;
 };
@@ -62,9 +64,12 @@ export async function listClasses(profile: Profile): Promise<ClassSummary[]> {
   if (!classes?.length) return [];
 
   const classIds = classes.map((c) => c.id as string);
-  const [{ data: students }, { data: alerts }] = await Promise.all([
+  const [{ data: students }, { data: alerts }, wellbeing] = await Promise.all([
     admin.from("profiles").select("class_id").eq("role", "student").in("class_id", classIds),
-    admin.from("alerts").select("class_id").neq("status", "resolved").in("class_id", classIds),
+    canSeeAlerts(profile.role)
+      ? admin.from("alerts").select("class_id").neq("status", "resolved").in("class_id", classIds)
+      : Promise.resolve({ data: [] as { class_id: string | null }[] }),
+    wellbeingTeachers(admin, classIds),
   ]);
   const tally = (rows: { class_id: string | null }[] | null) => {
     const m = new Map<string, number>();
@@ -83,10 +88,30 @@ export async function listClasses(profile: Profile): Promise<ClassSummary[]> {
       grade: c.grade,
       negative_streak_days: c.negative_streak_days,
       homeroom: h ? { id: h.id, name: h.nickname } : null,
+      wellbeing: wellbeing.get(c.id) ?? null,
       studentCount: studentCount.get(c.id) ?? 0,
       openAlerts: alertCount.get(c.id) ?? 0,
     };
   });
+}
+
+/** GVBM Wellbeing của từng lớp. Chưa chạy migration 0030 thì trả về rỗng (chưa gán ai). */
+async function wellbeingTeachers(
+  admin: ReturnType<typeof createAdminClient>,
+  classIds: string[],
+): Promise<Map<string, { id: string; name: string }>> {
+  const out = new Map<string, { id: string; name: string }>();
+  const { data, error } = await admin.from("classes").select("id, wellbeing_teacher_id").in("id", classIds);
+  if (error || !data?.length) return out;
+  const ids = [...new Set(data.map((c) => c.wellbeing_teacher_id as string | null).filter((x): x is string => Boolean(x)))];
+  if (!ids.length) return out;
+  const { data: people } = await admin.from("profiles").select("id, nickname").in("id", ids);
+  const names = new Map((people ?? []).map((p) => [p.id as string, p.nickname as string]));
+  for (const c of data) {
+    const t = c.wellbeing_teacher_id as string | null;
+    if (t && names.has(t)) out.set(c.id as string, { id: t, name: names.get(t)! });
+  }
+  return out;
 }
 
 export async function getClass(profile: Profile, classId: string): Promise<ClassSummary | null> {
@@ -231,6 +256,7 @@ export async function listAlerts(
     limit = 100,
   }: { status?: AlertStatus | "open"; classId?: string; studentId?: string; mine?: boolean; limit?: number } = {},
 ): Promise<AlertRow[]> {
+  if (!canSeeAlerts(profile.role)) return [];
   const scope = await classScope(profile);
   if (scope.kind === "only" && scope.ids.length === 0) return [];
   if (classId && !allowsClass(scope, classId)) return [];
@@ -274,6 +300,7 @@ export async function listAlerts(
 
 /** Số cảnh báo chưa xem (để hiện trên thanh điều hướng). */
 export async function countNewAlerts(profile: Profile): Promise<{ total: number; urgent: number }> {
+  if (!canSeeAlerts(profile.role)) return { total: 0, urgent: 0 };
   const scope = await classScope(profile);
   if (scope.kind === "only" && scope.ids.length === 0) return { total: 0, urgent: 0 };
   const { data } = await inClassScope(createAdminClient().from("alerts").select("severity").eq("status", "new"), scope);
@@ -284,6 +311,7 @@ export async function countNewAlerts(profile: Profile): Promise<{ total: number;
 }
 
 export async function canSeeAlert(profile: Profile, alertId: string): Promise<boolean> {
+  if (!canSeeAlerts(profile.role)) return false;
   const { data } = await createAdminClient().from("alerts").select("class_id").eq("id", alertId).maybeSingle();
   if (!data) return false;
   // cảnh báo không còn gắn lớp (lớp đã bị xóa) chỉ admin / phòng tham vấn thấy, và không thấy lúc đang trình diễn
@@ -304,13 +332,13 @@ export type StaffRow = {
 
 export async function listStaff(): Promise<StaffRow[]> {
   const admin = createAdminClient();
-  const [{ data: staff }, { data: classes }, scope] = await Promise.all([
+  const [{ data: staff }, classes, scope] = await Promise.all([
     admin
       .from("profiles")
       .select("id, nickname, email, role, locked_at, created_at")
       .neq("role", "student")
       .order("nickname"),
-    admin.from("classes").select("name, homeroom_teacher_id").not("homeroom_teacher_id", "is", null),
+    wellbeingAwareClasses(admin),
     dataScope(),
   ]);
   // thầy cô mẫu chỉ hiện khi đang trình diễn (và khi đó chỉ hiện thầy cô mẫu)
@@ -321,6 +349,16 @@ export async function listStaff(): Promise<StaffRow[]> {
     role: s.role,
     locked_at: s.locked_at,
     created_at: s.created_at,
-    classes: (classes ?? []).filter((c) => c.homeroom_teacher_id === s.id).map((c) => c.name),
+    classes: classes.filter((c) => c.homeroom_teacher_id === s.id || c.wellbeing_teacher_id === s.id).map((c) => c.name),
   }));
+}
+
+type ClassLink = { name: string; homeroom_teacher_id: string | null; wellbeing_teacher_id: string | null };
+
+/** Lớp kèm GVCN và GVBM Wellbeing. Chưa chạy migration 0030 (chưa có cột wellbeing_teacher_id) thì coi như chưa gán GVBM. */
+async function wellbeingAwareClasses(admin: ReturnType<typeof createAdminClient>): Promise<ClassLink[]> {
+  const { data, error } = await admin.from("classes").select("name, homeroom_teacher_id, wellbeing_teacher_id");
+  if (!error) return (data ?? []) as ClassLink[];
+  const { data: old } = await admin.from("classes").select("name, homeroom_teacher_id");
+  return ((old ?? []) as Omit<ClassLink, "wellbeing_teacher_id">[]).map((c) => ({ ...c, wellbeing_teacher_id: null }));
 }

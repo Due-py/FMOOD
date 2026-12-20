@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requireProfile } from "@/lib/auth";
 import { unreadHelpReplies } from "@/lib/help-requests";
 import { composeNote, helpRequestSchema, TO_LABEL } from "@/lib/help-requests-shared";
+import { classHasWellbeingTeacher } from "@/lib/help-requests";
 import { missingSchema } from "@/lib/worries";
 import { createAlert } from "@/lib/safety/alerts";
 import { checkMessage } from "@/lib/safety/check";
@@ -70,6 +71,9 @@ export async function askToTalk(input: {
   const { toRole, when, difficulty, tried, want, withBuddy } = parsed.data;
   const note = composeNote({ difficulty, tried, want });
   if (toRole === "teacher" && !profile.class_id) return { ok: false, error: "Bạn chưa vào lớp nào nên chưa có thầy cô chủ nhiệm. Chọn phòng tham vấn nhé." };
+  if (toRole === "wellbeing" && !(await classHasWellbeingTeacher(profile.class_id))) {
+    return { ok: false, error: "Lớp bạn chưa có thầy cô Wellbeing trên F-Mood. Chọn thầy cô chủ nhiệm hoặc phòng tham vấn nhé." };
+  }
 
   const admin = createAdminClient();
   const { data: waiting, error: readError } = await admin

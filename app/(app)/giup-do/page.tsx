@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { z } from "zod";
 import { requireProfile } from "@/lib/auth";
 import { MascotArt } from "@/components/mascot/MascotArt";
-import { myHelpRequests } from "@/lib/help-requests";
+import { classHasWellbeingTeacher, myHelpRequests } from "@/lib/help-requests";
 import { prefillFromLesson, prefillFromPractice } from "@/lib/help-requests-shared";
 import { getLesson } from "@/lib/lessons";
 import { loadSession } from "@/lib/practice/server";
@@ -55,7 +55,8 @@ export default async function HelpPage({ searchParams }: PageProps<"/giup-do">) 
     const lesson = await getLesson(bai);
     if (lesson) Object.assign(prefill, prefillFromLesson(lesson.title));
   }
-  const waiting = (await myHelpRequests(profile)).filter((r) => r.status === "new");
+  const [mine, hasWellbeing] = await Promise.all([myHelpRequests(profile), classHasWellbeingTeacher(profile.class_id)]);
+  const waiting = mine.filter((r) => r.status === "new");
 
   return (
     <div className="relative isolate">
@@ -91,7 +92,7 @@ export default async function HelpPage({ searchParams }: PageProps<"/giup-do">) 
           <p className="inline-flex items-center gap-1.5 rounded-full bg-c1 px-3 py-1 text-xs font-extrabold tracking-wide text-c1-ink">
             <span aria-hidden>🌿</span> KHÔNG GẤP
           </p>
-          <TalkRequest hasClass={Boolean(profile.class_id)} prefill={prefill} waiting={waiting} selfAsk={selfAsk === "1"} />
+          <TalkRequest hasClass={Boolean(profile.class_id)} hasWellbeing={hasWellbeing} prefill={prefill} waiting={waiting} selfAsk={selfAsk === "1"} />
         </div>
       </div>
     </div>

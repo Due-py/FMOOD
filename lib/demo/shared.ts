@@ -45,8 +45,8 @@ export type ClassScope = { kind: "only"; ids: string[] } | { kind: "except"; ids
 export function classScopeFor(role: Role, opts: { demo: boolean; demoClassIds: string[]; ownClassIds: string[] }): ClassScope {
   if (role === "admin" && opts.demo) return { kind: "only", ids: opts.demoClassIds };
   if (role === "admin" || role === "counselor") return opts.demoClassIds.length ? { kind: "except", ids: opts.demoClassIds } : { kind: "all" };
-  // GVCN mẫu chỉ chủ nhiệm lớp mẫu, GVCN thật không bao giờ chủ nhiệm lớp mẫu
-  return { kind: "only", ids: role === "teacher" ? opts.ownClassIds : [] };
+  // GVCN mẫu chỉ chủ nhiệm lớp mẫu, GVCN thật không bao giờ chủ nhiệm lớp mẫu. GVBM Wellbeing: chỉ lớp mình dạy.
+  return { kind: "only", ids: role === "teacher" || role === "wellbeing" ? opts.ownClassIds : [] };
 }
 
 /** Dòng gắn với lớp này có nằm trong phạm vi không. Dòng không còn lớp (lớp đã xóa) chỉ hiện ở chế độ thường. */

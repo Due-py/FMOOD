@@ -3,7 +3,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
-export type Role = "student" | "teacher" | "counselor" | "admin";
+export type Role = "student" | "teacher" | "counselor" | "admin" | "wellbeing";
 
 export type Profile = {
   id: string;
@@ -19,11 +19,13 @@ export type Profile = {
   must_change_password: boolean;
 };
 
-export const STAFF_ROLES: Role[] = ["teacher", "counselor", "admin"];
+export const STAFF_ROLES: Role[] = ["teacher", "wellbeing", "counselor", "admin"];
 
 export const ROLE_LABEL: Record<Role, string> = {
   student: "Học sinh",
   teacher: "Giáo viên chủ nhiệm",
+  // Demo 3: giáo viên bộ môn Wellbeing, chỉ xem số gộp của lớp mình dạy (migration 0030)
+  wellbeing: "GVBM Wellbeing",
   counselor: "Phòng tham vấn",
   admin: "Admin",
 };

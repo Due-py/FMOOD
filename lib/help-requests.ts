@@ -97,3 +97,10 @@ export async function unreadHelpReplies(profile: Profile): Promise<number> {
     .eq("status", "replied");
   return error ? 0 : (count ?? 0);
 }
+
+/** Lớp này đã gán GVBM Wellbeing chưa (Demo 3). Chưa chạy migration 0030 hoặc chưa vào lớp thì coi như chưa. */
+export async function classHasWellbeingTeacher(classId: string | null): Promise<boolean> {
+  if (!classId) return false;
+  const { data, error } = await createAdminClient().from("classes").select("wellbeing_teacher_id").eq("id", classId).maybeSingle();
+  return !error && Boolean(data?.wellbeing_teacher_id);
+}

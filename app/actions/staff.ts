@@ -124,11 +124,13 @@ const classSchema = z.object({
   grade: z.coerce.number().int().min(6).max(12).nullable(),
   negative_streak_days: z.coerce.number().int().min(2, "Ít nhất 2 ngày").max(30, "Tối đa 30 ngày"),
   homeroom_teacher_id: z.uuid().nullable(),
+  // Demo 3: GVBM Wellbeing của lớp (migration 0030)
+  wellbeing_teacher_id: z.uuid().nullable(),
 });
 
 export async function saveClass(
   classId: string | null,
-  input: { name: string; grade: string; negative_streak_days: string; homeroom_teacher_id: string },
+  input: { name: string; grade: string; negative_streak_days: string; homeroom_teacher_id: string; wellbeing_teacher_id?: string },
 ): Promise<Result> {
   const profile = await requirePage("/staff/classes", ["admin"]);
   const demoLock = await blockInDemo();
@@ -137,6 +139,7 @@ export async function saveClass(
     ...input,
     grade: input.grade || null,
     homeroom_teacher_id: input.homeroom_teacher_id || null,
+    wellbeing_teacher_id: input.wellbeing_teacher_id || null,
   });
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
 
@@ -149,10 +152,21 @@ export async function saveClass(
       .maybeSingle();
     if (t?.role !== "teacher") return { ok: false, error: "Người được chọn không phải giáo viên chủ nhiệm." };
   }
+  if (parsed.data.wellbeing_teacher_id) {
+    const { data: t } = await admin.from("profiles").select("role").eq("id", parsed.data.wellbeing_teacher_id).maybeSingle();
+    if (t?.role !== "wellbeing") return { ok: false, error: "Người được chọn không phải GVBM Wellbeing." };
+  }
 
-  const { error } = classId
-    ? await admin.from("classes").update(parsed.data).eq("id", classId)
-    : await admin.from("classes").insert({ ...parsed.data, code: classCode() });
+  const write = (row: Partial<typeof parsed.data>) =>
+    classId ? admin.from("classes").update(row).eq("id", classId) : admin.from("classes").insert({ ...row, code: classCode() });
+  let { error } = await write(parsed.data);
+  if (error && isMissingColumn(error) && !parsed.data.wellbeing_teacher_id) {
+    // chưa chạy migration 0030: lưu như trước, không có cột GVBM
+    const { wellbeing_teacher_id: _skip, ...rest } = parsed.data;
+    void _skip;
+    ({ error } = await write(rest));
+  }
+  if (error && isMissingColumn(error)) return { ok: false, error: "Chưa chạy migration 0030 nên chưa gán được GVBM Wellbeing." };
   if (error) return error.code === "23505" ? { ok: false, error: "Trùng mã lớp, thử lại." } : FAILED;
   await audit(profile, classId ? "Sửa lớp" : "Tạo lớp", parsed.data.name, { kind: "account", page: "/staff/classes", targetType: "class", targetId: classId });
   refreshStaff();
@@ -272,7 +286,12 @@ async function setLocked(userId: string, locked: boolean): Promise<Result> {
 
 // ───────────────────────── Thầy cô (admin) ─────────────────────────
 
-const STAFF_ROLES = ["teacher", "counselor", "admin"] as const;
+const STAFF_ROLES = ["teacher", "wellbeing", "counselor", "admin"] as const;
+
+/** Lỗi do chưa có cột (chưa chạy migration). */
+function isMissingColumn(error: { code?: string }): boolean {
+  return error.code === "42703" || error.code === "PGRST204";
+}
 
 const staffSchema = z.object({
   name: fullNameSchema,
@@ -335,12 +354,17 @@ export async function updateStaffRole(
   if (!STAFF_ROLES.includes(role as (typeof STAFF_ROLES)[number])) return FORBIDDEN;
 
   const admin = createAdminClient();
-  const { data: classes } = await admin.from("classes").select("id").eq("homeroom_teacher_id", staffId);
+  // lớp đang phụ trách theo vai trò cũ: GVCN thì lớp chủ nhiệm, GVBM Wellbeing thì lớp đang dạy
+  const column = target.role === "wellbeing" ? "wellbeing_teacher_id" : "homeroom_teacher_id";
+  const { data: classes } = await admin.from("classes").select("id").eq(column, staffId);
   const { error } = await admin.from("profiles").update({ role }).eq("id", staffId);
   if (error) return FAILED;
-  // không còn là GVCN thì bỏ khỏi các lớp đang chủ nhiệm
+  // không còn là GVCN thì bỏ khỏi các lớp đang chủ nhiệm; không còn là GVBM thì bỏ khỏi các lớp đang dạy
   if (role !== "teacher") {
     await admin.from("classes").update({ homeroom_teacher_id: null }).eq("homeroom_teacher_id", staffId);
+  }
+  if (role !== "wellbeing") {
+    await admin.from("classes").update({ wellbeing_teacher_id: null }).eq("wellbeing_teacher_id", staffId); // chưa có cột thì bỏ qua lỗi
   }
   await audit(profile, "Đổi vai trò thầy cô", `${target.role} → ${role}`, { ...ACCOUNT, targetType: "staff", targetId: staffId });
   refreshStaff();
@@ -359,6 +383,9 @@ export async function restoreStaffRole(staffId: string, undo: { role: Role; clas
   if (error) return FAILED;
   if (undo.role === "teacher" && undo.classIds.length) {
     await admin.from("classes").update({ homeroom_teacher_id: staffId }).in("id", undo.classIds).is("homeroom_teacher_id", null);
+  }
+  if (undo.role === "wellbeing" && undo.classIds.length) {
+    await admin.from("classes").update({ wellbeing_teacher_id: staffId }).in("id", undo.classIds).is("wellbeing_teacher_id", null);
   }
   await audit(profile, "Hoàn tác đổi vai trò thầy cô", `→ ${undo.role}`, { ...ACCOUNT, targetType: "staff", targetId: staffId });
   refreshStaff();

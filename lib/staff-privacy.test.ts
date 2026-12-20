@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { alertForViewer, canHandleAlerts, hideSmall, MIN_GROUP } from "./staff-privacy";
+import { alertForViewer, canHandleAlerts, canSeeAlerts, hideSmall, MIN_GROUP } from "./staff-privacy";
 
 const alert = {
   id: "a1",
@@ -43,4 +43,17 @@ test("giáo viên chỉ xem trạng thái, không đổi được cảnh báo (p
 test("tư vấn viên và admin xử lý cảnh báo", () => {
   assert.equal(canHandleAlerts("counselor"), true);
   assert.equal(canHandleAlerts("admin"), true);
+});
+
+test("GVBM Wellbeing (Demo 3): không thấy danh sách cảnh báo, không đọc nội dung, không xử lý", () => {
+  assert.equal(canSeeAlerts("wellbeing"), false);
+  assert.equal(canHandleAlerts("wellbeing"), false);
+  const seen = alertForViewer(alert, "wellbeing");
+  assert.equal(seen.excerpt, null);
+  assert.deepEqual(seen.reasons, []);
+  assert.equal(seen.note, null);
+  assert.equal(seen.contentHidden, true);
+  // GVCN, tư vấn viên, admin vẫn thấy danh sách như trước
+  for (const role of ["teacher", "counselor", "admin"] as const) assert.equal(canSeeAlerts(role), true, role);
+  assert.equal(canSeeAlerts("student"), false);
 });

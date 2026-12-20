@@ -28,11 +28,14 @@ import { btnLink, btnWhite, CardHead, helpCard, helpInput } from "./fun";
  */
 export function TalkRequest({
   hasClass,
+  hasWellbeing = false,
   prefill,
   waiting,
   selfAsk = false,
 }: {
   hasClass: boolean;
+  /** lớp đã có GVBM Wellbeing trên F-Mood (Demo 3): hiện thêm ô "Thầy cô Wellbeing" */
+  hasWellbeing?: boolean;
   /** điền sẵn từ chuyện bận lòng, bài luyện "Mở lời nhờ người giúp" hoặc tên bài học; học sinh sửa được */
   prefill: { difficulty: string; tried: string; want?: string };
   /** lời nhờ đang chờ của học sinh (để thấy trạng thái) */
@@ -223,9 +226,9 @@ export function TalkRequest({
 
       <fieldset>
         <legend className="mb-2 text-sm font-bold">Bạn muốn nhờ</legend>
-        <div className="grid gap-2 sm:grid-cols-3">
-          {(["teacher", "counselor", "subject"] as const)
-            .filter((r) => hasClass || r !== "teacher")
+        <div className={cn("grid gap-2", hasWellbeing ? "sm:grid-cols-2" : "sm:grid-cols-3")}>
+          {(["teacher", "wellbeing", "counselor", "subject"] as const)
+            .filter((r) => (hasClass || r !== "teacher") && (hasWellbeing || r !== "wellbeing"))
             .map((r) => (
               <button
                 key={r}
@@ -238,7 +241,7 @@ export function TalkRequest({
                 )}
               >
                 <span aria-hidden className="text-[1.35rem] leading-none">
-                  {r === "teacher" ? "🧑‍🏫" : r === "counselor" ? "🫶" : "📚"}
+                  {r === "teacher" ? "🧑‍🏫" : r === "wellbeing" ? "🌱" : r === "counselor" ? "🫶" : "📚"}
                 </span>
                 {r === "subject" ? SELF_ASK_LABEL : TO_LABEL[r]}
               </button>

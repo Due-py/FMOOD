@@ -53,10 +53,24 @@ test("cài đặt trống hoặc hỏng thì dùng mặc định; trang mới th
   assert.deepEqual(normalizeGrants(undefined), defaultGrants());
   assert.deepEqual(normalizeGrants("lung tung"), defaultGrants());
   const partial = normalizeGrants({ "/staff/loi-nho": ["counselor"], "/staff/khong-co": ["teacher"], "/staff/classes": ["admin", "hacker", "teacher"] });
-  assert.deepEqual(partial["/staff/loi-nho"], ["counselor"]);
-  assert.deepEqual(partial["/staff/classes"], ["teacher"]);
+  // bảng lưu trước Demo 3 không có cột GVBM Wellbeing: cột đó lấy mặc định, ba cột cũ giữ đúng lựa chọn đã lưu
+  assert.deepEqual(partial["/staff/loi-nho"], ["wellbeing", "counselor"]);
+  assert.deepEqual(partial["/staff/classes"], ["teacher", "wellbeing"]);
   assert.equal(partial["/staff/khong-co"], undefined);
   assert.deepEqual(partial["/staff/thu-thach"], defaultGrants()["/staff/thu-thach"]);
+  // bảng lưu từ Demo 3 (ghi đủ cột): bỏ tích GVBM thì giữ đúng là bỏ
+  const saved = normalizeGrants({ "/staff/loi-nho": ["counselor"], "/staff/classes": ["teacher"] }, PERM_GROUPS);
+  assert.deepEqual(saved["/staff/loi-nho"], ["counselor"]);
+  assert.deepEqual(saved["/staff/classes"], ["teacher"]);
+});
+
+test("GVBM Wellbeing mặc định chỉ mở Tình hình lớp, Lời nhờ giúp và Hướng dẫn; không mở Cảnh báo hay trang chấm bài", () => {
+  const g = defaultGrants();
+  const gvbm = who("wellbeing");
+  const open = STAFF_PAGES.map((p) => p.href).filter((h) => canOpenPage(g, gvbm, h));
+  assert.deepEqual(open.sort(), ["/staff/classes", "/staff/huong-dan", "/staff/loi-nho"]);
+  // dù có được giao chấm (không thể, bảng test_raters chỉ GVCN / tư vấn viên) cũng không thành Người chấm
+  assert.equal(canOpenPage(g, { role: "wellbeing", rater: true }, GRADING_PAGE), false);
 });
 
 test("mỗi trang có một dòng; trang Phân quyền có trên thanh bên của admin, nhóm giống thanh bên", () => {
@@ -114,15 +128,15 @@ test("trang lạ chỉ admin mở được; học sinh không mở được tran
 
 // ───────── 11.4 Không còn ô khóa: admin tự chọn mọi ô ─────────
 
-test("mọi ô của GVCN, Tư vấn viên, Người chấm đều đổi được và được giữ lại", () => {
+test("mọi ô của GVCN, GVBM Wellbeing, Tư vấn viên, Người chấm đều đổi được và được giữ lại", () => {
   for (const p of STAFF_PAGES) {
     for (const g of PERM_GROUPS) {
       const on = setCell(defaultGrants(), p.href, g, true);
       const off = setCell(defaultGrants(), p.href, g, false);
       assert.ok(on && on[p.href].includes(g), `${p.href} ${g} bật`);
       assert.ok(off && !off[p.href].includes(g), `${p.href} ${g} tắt`);
-      assert.ok(normalizeGrants(on)[p.href].includes(g), `${p.href} ${g} giữ sau khi chuẩn hóa`);
-      assert.ok(!normalizeGrants(off)[p.href].includes(g), `${p.href} ${g} giữ sau khi chuẩn hóa`);
+      assert.ok(normalizeGrants(on, PERM_GROUPS)[p.href].includes(g), `${p.href} ${g} giữ sau khi chuẩn hóa`);
+      assert.ok(!normalizeGrants(off, PERM_GROUPS)[p.href].includes(g), `${p.href} ${g} giữ sau khi chuẩn hóa`);
     }
   }
 });

@@ -107,8 +107,9 @@ const SETTING_SCHEMAS: { [K in SettingKey]: z.ZodType<SettingsMap[K]> } = {
   "sel.engine": z.object({ enabled: z.boolean() }),
   // bảng quyền luôn được chuẩn hóa khi đọc (normalizeGrants / normalizeAdminHidden): bỏ trang và nhóm lạ
   "staff.pages": z.object({
-    grants: z.record(z.string().max(80), z.array(z.enum(PERM_GROUPS)).max(3)),
+    grants: z.record(z.string().max(80), z.array(z.enum(PERM_GROUPS)).max(PERM_GROUPS.length)),
     adminHidden: z.array(z.string().max(80)).max(80).optional(),
+    groups: z.array(z.enum(PERM_GROUPS)).max(PERM_GROUPS.length).optional(),
   }),
 };
 

@@ -23,7 +23,7 @@ export default async function HelpInboxPage({ searchParams }: PageProps<"/staff/
 
   return (
     <>
-      <PageHeader eyebrow={isTeacher ? "Học sinh lớp thầy cô" : "Gửi phòng tham vấn"} title="Lời nhờ giúp">
+      <PageHeader eyebrow={isTeacher ? "Học sinh lớp thầy cô" : profile.role === "wellbeing" ? "Gửi thầy cô Wellbeing" : "Gửi phòng tham vấn"} title="Lời nhờ giúp">
         <p className="mt-2 max-w-2xl text-sm text-muted">
           Học sinh hẹn nói chuyện, không phải việc khẩn cấp. Trả lời một câu để em biết thầy cô đã đọc; em sẽ thấy lời đáp ở trang
           chủ. Gặp em xong thì bấm “Đã gặp em, xong”.

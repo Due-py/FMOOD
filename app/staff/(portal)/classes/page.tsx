@@ -14,14 +14,19 @@ export default async function ClassesPage() {
   const isAdmin = profile.role === "admin";
   const [classes, staff] = await Promise.all([listClasses(profile), isAdmin ? listStaff() : Promise.resolve([])]);
   const teachers = staff.filter((s) => s.role === "teacher" && !s.locked_at).map((s) => ({ id: s.id, name: s.name }));
+  const wellbeingTeachers = staff.filter((s) => s.role === "wellbeing" && !s.locked_at).map((s) => ({ id: s.id, name: s.name }));
 
   return (
     <>
-      <PageHeader eyebrow={profile.role === "teacher" ? "Lớp thầy cô chủ nhiệm" : "Tất cả các lớp"} title="Tình hình lớp" />
+      <PageHeader eyebrow={profile.role === "teacher" ? "Lớp thầy cô chủ nhiệm" : profile.role === "wellbeing" ? "Lớp thầy cô dạy Wellbeing" : "Tất cả các lớp"} title="Tình hình lớp" />
 
       {classes.length === 0 ? (
         <p className="rounded-3xl bg-surface-2 p-6 text-center text-muted">
-          {profile.role === "teacher" ? "Thầy cô chưa được gán lớp chủ nhiệm nào." : "Chưa có lớp nào."}
+          {profile.role === "teacher"
+            ? "Thầy cô chưa được gán lớp chủ nhiệm nào."
+            : profile.role === "wellbeing"
+              ? "Thầy cô chưa được gán lớp Wellbeing nào. Nhờ admin gán ở trang lớp."
+              : "Chưa có lớp nào."}
         </p>
       ) : (
         <div className="overflow-x-auto rounded-[var(--radius-card)] border border-line bg-surface">
@@ -71,7 +76,7 @@ export default async function ClassesPage() {
         <section className={`${card} mt-8`}>
           <h2 className="mb-1 font-display text-xl font-bold tracking-tight">Tạo lớp mới</h2>
           <p className="mb-4 text-sm text-muted">Mã lớp được tạo tự động để đưa cho học sinh đăng ký.</p>
-          <ClassForm teachers={teachers} />
+          <ClassForm teachers={teachers} wellbeingTeachers={wellbeingTeachers} />
         </section>
       )}
     </>

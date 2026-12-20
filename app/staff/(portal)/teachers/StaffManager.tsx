@@ -18,6 +18,7 @@ import { TempPassword } from "../TempPassword";
 
 const ROLE_OPTIONS: { value: Exclude<Role, "student">; label: string }[] = [
   { value: "teacher", label: "Giáo viên chủ nhiệm" },
+  { value: "wellbeing", label: "GVBM Wellbeing" },
   { value: "counselor", label: "Phòng tham vấn" },
   { value: "admin", label: "Admin" },
 ];

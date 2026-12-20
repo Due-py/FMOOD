@@ -80,7 +80,7 @@ export default async function Today() {
   const access = await pageAccess(profile);
   const [allTodos, classes, alerts] = await Promise.all([
     todosFor(profile),
-    isTeacher && access.canOpen("/staff/classes") ? listClasses(profile) : Promise.resolve([]),
+    (isTeacher || profile.role === "wellbeing") && access.canOpen("/staff/classes") ? listClasses(profile) : Promise.resolve([]),
     canHandleAlerts(profile.role) ? listAlerts(profile, { status: "new", limit: 3 }) : Promise.resolve([]),
   ]);
   const todos = allTodos.filter((t) => access.canOpen(t.href.split("?")[0]));
@@ -99,7 +99,7 @@ export default async function Today() {
         <CharacterAvatar size={92} mood={urgent ? "worried" : "happy"} />
         <div className="mb-2 min-w-0 flex-1">
           <p className="text-sm text-muted">
-            {greeting(currentHour())}, {ROLE_LABEL[profile.role].toLowerCase()}
+            {greeting(currentHour())}, {profile.role === "wellbeing" ? "thầy cô Wellbeing" : ROLE_LABEL[profile.role].toLowerCase()}
           </p>
           <h1 className="truncate font-display text-3xl font-extrabold tracking-tight">{profile.nickname}</h1>
           <SpeechBubble className={cn("mt-2", urgent && "border-danger/40 bg-danger-soft")}>{bubble}</SpeechBubble>

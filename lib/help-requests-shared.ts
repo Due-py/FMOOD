@@ -5,8 +5,9 @@ import type { Role } from "@/lib/auth";
 // (Khi nguy hiểm, học sinh dùng "Cần giúp ngay" → cảnh báo khẩn, không đi đường này.)
 // Lời nhờ chỉ người được nhờ đọc: gửi GVCN thì chỉ GVCN lớp đó; gửi phòng tham vấn
 // thì tư vấn viên và admin. Admin không đọc lời nhờ gửi riêng GVCN.
+// Demo 3: gửi được cho GVBM Wellbeing của lớp; chỉ GVBM của lớp đó đọc (admin, GVCN, tư vấn viên đều không).
 
-export type HelpToRole = "teacher" | "counselor";
+export type HelpToRole = "teacher" | "counselor" | "wellbeing";
 export type HelpWhen = "break" | "after_school" | "any";
 export type HelpStatus = "new" | "replied" | "done";
 
@@ -116,6 +117,7 @@ export function helpProgress(r: Pick<HelpRequest, "created_at" | "seen_at" | "re
 export const TO_LABEL: Record<HelpToRole, string> = {
   teacher: "Thầy cô chủ nhiệm",
   counselor: "Phòng tham vấn",
+  wellbeing: "Thầy cô Wellbeing",
 };
 
 export const WHEN_LABEL: Record<HelpWhen, string> = {
@@ -133,7 +135,7 @@ export const HELP_STATUS_LABEL: Record<HelpStatus, string> = {
 const part = (label: string) => z.string().trim().max(PART_MAX, `${label}: tối đa ${PART_MAX} ký tự`);
 
 export const helpRequestSchema = z.object({
-  toRole: z.enum(["teacher", "counselor"]),
+  toRole: z.enum(["teacher", "counselor", "wellbeing"]),
   when: z.enum(["break", "after_school", "any"]),
   difficulty: part("Mình đang khó chỗ nào").min(2, "Viết ngắn mình đang khó chỗ nào nhé"),
   tried: part("Mình đã thử gì").transform((s) => s || null),
@@ -143,12 +145,13 @@ export const helpRequestSchema = z.object({
 
 export const replySchema = z.string().trim().min(1, "Viết vài chữ trả lời em nhé").max(300, "Tối đa 300 ký tự");
 
-export type InboxScope = { toRole: "teacher"; classIds: string[] } | { toRole: "counselor"; classIds: null };
+export type InboxScope = { toRole: "teacher" | "wellbeing"; classIds: string[] } | { toRole: "counselor"; classIds: null };
 
 /** Hộp lời nhờ của một người. classIds: các lớp GVCN chủ nhiệm (null = không giới hạn). */
 export function helpInboxScope(role: Role, classIds: string[] | null): InboxScope | null {
   if (role === "counselor" || role === "admin") return { toRole: "counselor", classIds: null };
   if (role === "teacher" && classIds && classIds.length > 0) return { toRole: "teacher", classIds };
+  if (role === "wellbeing" && classIds && classIds.length > 0) return { toRole: "wellbeing", classIds };
   return null;
 }
 

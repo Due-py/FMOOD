@@ -16,7 +16,10 @@ import type { NavGroup } from "@/lib/staff-nav";
 // trên máy chủ đó). Quyền trang KHÔNG thay kiểm tra dữ liệu: các hàm đọc dữ liệu vẫn tự lọc theo vai trò và lớp.
 
 /** Bảng quyền đang dùng (đã chuẩn hóa, đủ mọi trang). */
-export const pageGrants = cache(async (): Promise<Grants> => normalizeGrants((await getSetting("staff.pages")).grants));
+export const pageGrants = cache(async (): Promise<Grants> => {
+  const stored = await getSetting("staff.pages");
+  return normalizeGrants(stored.grants, stored.groups);
+});
 
 /** Trang admin đã ẩn khỏi thanh bên của mình (vẫn mở được bằng đường dẫn). */
 export const adminHiddenPages = cache(async (): Promise<string[]> => normalizeAdminHidden((await getSetting("staff.pages")).adminHidden));

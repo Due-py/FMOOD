@@ -15,7 +15,7 @@ import {
   type OptionSettings,
 } from "@/lib/ai/chat-style";
 import { inferAuditKind, type AuditKind } from "@/lib/audit-shared";
-import { defaultGrants, type Grants } from "@/lib/permissions-shared";
+import { defaultGrants, PERM_GROUPS, type Grants } from "@/lib/permissions-shared";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // CÀI ĐẶT ADMIN SỬA ĐƯỢC TRÊN WEB
@@ -50,7 +50,13 @@ export type SettingsMap = {
   /** bộ điều phối SEL trong trò chuyện (lib/sel/engine.ts); tắt thì trò chuyện như trước (chỉ theo lời dặn) */
   "sel.engine": { enabled: boolean };
   /** phân quyền theo trang: trang → nhóm được mở (Bước 11; đọc qua lib/permissions.ts, luôn áp ô khóa) */
-  "staff.pages": { grants: Grants; /** trang admin tự ẩn khỏi thanh bên của mình (vẫn mở được bằng đường dẫn) */ adminHidden?: string[] };
+  "staff.pages": {
+    grants: Grants;
+    /** trang admin tự ẩn khỏi thanh bên của mình (vẫn mở được bằng đường dẫn) */
+    adminHidden?: string[];
+    /** các cột có lúc lưu (Demo 3); bảng lưu trước đó không có, coi như 3 cột cũ */
+    groups?: string[];
+  };
 };
 
 export type SettingKey = keyof SettingsMap;
@@ -102,7 +108,7 @@ export function defaultSetting<K extends SettingKey>(key: K): SettingsMap[K] {
     }),
     "kb.config": () => ({ enabled: true, matchCount: 4, minSimilarity: 0.3 }),
     "sel.engine": () => ({ enabled: true }),
-    "staff.pages": () => ({ grants: defaultGrants() }),
+    "staff.pages": () => ({ grants: defaultGrants(), groups: [...PERM_GROUPS] }),
   };
   return defaults[key]() as SettingsMap[K];
 }

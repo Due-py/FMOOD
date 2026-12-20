@@ -10,6 +10,7 @@ import {
   isPermGroup,
   isStaffPage,
   PERM_GROUP_LABEL,
+  PERM_GROUPS,
   PERMISSIONS_PAGE,
   setAdminHidden,
   setCell,
@@ -19,7 +20,7 @@ import {
 import { audit, resetSetting, saveSetting } from "@/lib/settings";
 
 // TRANG PHÂN QUYỀN (chỉ admin, Bước 11). Mỗi lần đổi một ô là một dòng nhật ký (loại "Phân quyền").
-// Không còn ô khóa: admin chọn tự do cho GVCN, Tư vấn viên, Người chấm (setCell chỉ trả null khi trang / nhóm lạ).
+// Không còn ô khóa: admin chọn tự do cho GVCN, GVBM Wellbeing, Tư vấn viên, Người chấm (setCell chỉ trả null khi trang / nhóm lạ).
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 const FAILED = { ok: false as const, error: "Chưa lưu được. Thử lại nhé." };
@@ -41,7 +42,7 @@ export async function setPagePermission(href: string, group: string, on: boolean
   const changes = describeChanges(before, after);
   if (!changes.length) return { ok: true, grants: after };
   try {
-    await saveSetting("staff.pages", { grants: after, adminHidden: await adminHiddenPages() }, actor.nickname);
+    await saveSetting("staff.pages", { grants: after, adminHidden: await adminHiddenPages(), groups: [...PERM_GROUPS] }, actor.nickname);
     await audit(actor, "Đổi phân quyền", changes.join("; "), {
       kind: "permission",
       page: PERMISSIONS_PAGE,
@@ -67,7 +68,7 @@ export async function setAdminPageHidden(href: string, hidden: boolean): Promise
   if (before.length === after.length && before.every((h) => after.includes(h))) return { ok: true, hidden: after };
   const label = STAFF_PAGES.find((p) => p.href === href)?.label ?? href;
   try {
-    await saveSetting("staff.pages", { grants: await pageGrants(), adminHidden: after }, actor.nickname);
+    await saveSetting("staff.pages", { grants: await pageGrants(), adminHidden: after, groups: [...PERM_GROUPS] }, actor.nickname);
     await audit(actor, "Đổi phân quyền", `${label}: ${hidden ? "ẩn khỏi" : "hiện lại trên"} thanh bên của admin`, {
       kind: "permission",
       page: PERMISSIONS_PAGE,

@@ -5,18 +5,21 @@ import { saveClass } from "@/app/actions/staff";
 import { btn, input } from "@/components/ui/styles";
 import { cn } from "@/components/ui/cn";
 
-type Values = { name: string; grade: string; negative_streak_days: string; homeroom_teacher_id: string };
+type Values = { name: string; grade: string; negative_streak_days: string; homeroom_teacher_id: string; wellbeing_teacher_id: string };
 
 /** Admin tạo lớp mới hoặc sửa lớp. */
 export function ClassForm({
   classId = null,
   initial,
   teachers,
+  wellbeingTeachers = [],
   onDone,
 }: {
   classId?: string | null;
   initial?: Partial<Values>;
   teachers: { id: string; name: string }[];
+  /** tài khoản GVBM Wellbeing (Demo 3) để gán cho lớp */
+  wellbeingTeachers?: { id: string; name: string }[];
   onDone?: () => void;
 }) {
   const [error, setError] = useState<string | null>(null);
@@ -36,6 +39,7 @@ export function ClassForm({
             grade: String(fd.get("grade") ?? ""),
             negative_streak_days: String(fd.get("negative_streak_days") ?? "5"),
             homeroom_teacher_id: String(fd.get("homeroom_teacher_id") ?? ""),
+            wellbeing_teacher_id: String(fd.get("wellbeing_teacher_id") ?? ""),
           });
           if (!res.ok) setError(res.error);
           else {
@@ -72,6 +76,18 @@ export function ClassForm({
             </option>
           ))}
         </select>
+      </label>
+      <label className="block">
+        <span className="mb-1 block text-sm font-semibold">GVBM Wellbeing</span>
+        <select name="wellbeing_teacher_id" defaultValue={initial?.wellbeing_teacher_id ?? ""} className={input}>
+          <option value="">Chưa gán</option>
+          {wellbeingTeachers.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name}
+            </option>
+          ))}
+        </select>
+        <span className="mt-1 block text-xs text-muted">Chỉ xem cảm xúc chung và tiến độ bài luyện của lớp, không đọc tin nhắn riêng.</span>
       </label>
       <label className="block">
         <span className="mb-1 block text-sm font-semibold">Báo khi nặng lòng liên tiếp</span>

@@ -69,3 +69,17 @@ test("câu mẫu trả lời có sẵn, gọi học sinh là 'em', và lời đ�
   assert.equal(replySchema.safeParse("  ").success, false);
   assert.equal(replySchema.safeParse("a".repeat(301)).success, false);
 });
+
+test("Demo 3: lời nhờ gửi GVBM Wellbeing chỉ GVBM của đúng lớp đọc; GVCN, tư vấn viên, admin không đọc", () => {
+  assert.deepEqual(helpInboxScope("wellbeing", ["c1"]), { toRole: "wellbeing", classIds: ["c1"] });
+  assert.equal(helpInboxScope("wellbeing", []), null);
+  const req = { to_role: "wellbeing" as const, class_id: "c1" };
+  assert.equal(canHandleHelpRequest("wellbeing", ["c1"], req), true);
+  assert.equal(canHandleHelpRequest("wellbeing", ["c2"], req), false);
+  assert.equal(canHandleHelpRequest("teacher", ["c1"], req), false);
+  assert.equal(canHandleHelpRequest("counselor", null, req), false);
+  assert.equal(canHandleHelpRequest("admin", null, req), false);
+  // GVBM không đọc lời nhờ gửi GVCN hay phòng tham vấn
+  assert.equal(canHandleHelpRequest("wellbeing", ["c1"], { to_role: "teacher", class_id: "c1" }), false);
+  assert.equal(canHandleHelpRequest("wellbeing", ["c1"], { to_role: "counselor", class_id: "c1" }), false);
+});

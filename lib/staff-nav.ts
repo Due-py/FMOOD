@@ -18,6 +18,9 @@ const ADMIN: Role[] = ["admin"];
 const ADMIN_COUNSELOR: Role[] = ["admin", "counselor"];
 const TEACHER_ADMIN: Role[] = ["teacher", "admin"];
 const TEACHER: Role[] = ["teacher"];
+// Demo 3: GVBM Wellbeing mặc định chỉ mở Tình hình lớp (số gộp + tiến độ bài luyện), Lời nhờ giúp gửi cho mình và Hướng dẫn
+const CLASS_VIEW: Role[] = ["teacher", "wellbeing", "counselor", "admin"];
+const EVERY_STAFF: Role[] = ["teacher", "wellbeing", "counselor", "admin"];
 
 export const NAV_GROUPS: NavGroup[] = [
   {
@@ -28,18 +31,25 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
+    title: "Bắt đầu",
+    tone: "bg-butter",
+    items: [
+      { href: "/staff/huong-dan", label: "Hướng dẫn sử dụng", emoji: "🧭", description: "Từng bước cho thầy cô, ai thấy gì, chia sẻ với GVCN", roles: EVERY_STAFF },
+    ],
+  },
+  {
     title: "Việc cần làm",
     tone: "bg-peach",
     items: [
       { href: "/staff/alerts", label: "Cảnh báo", emoji: "🛟", description: "Bạn nào đang cần được quan tâm", roles: ALL_STAFF },
-      { href: "/staff/loi-nho", label: "Lời nhờ giúp", emoji: "🙋", description: "Học sinh hẹn nói chuyện với thầy cô", roles: ALL_STAFF },
+      { href: "/staff/loi-nho", label: "Lời nhờ giúp", emoji: "🙋", description: "Học sinh hẹn nói chuyện với thầy cô", roles: EVERY_STAFF },
     ],
   },
   {
     title: "Lớp học",
     tone: "bg-mint",
     items: [
-      { href: "/staff/classes", label: "Tình hình lớp", emoji: "🏫", description: "Cảm xúc chung, không gắn với bạn nào", roles: ALL_STAFF },
+      { href: "/staff/classes", label: "Tình hình lớp", emoji: "🏫", description: "Cảm xúc chung và tiến độ bài luyện, không gắn với bạn nào", roles: CLASS_VIEW },
       { href: "/staff/bai-cho-lop", label: "Bài cho lớp", emoji: "📝", description: "Soạn bài ngắn cho lớp mình", roles: TEACHER_ADMIN },
       { href: "/staff/surveys", label: "Câu hỏi cho lớp", emoji: "❓", description: "Hỏi nhanh cả lớp, xem kết quả chung", roles: TEACHER },
       { href: "/staff/thu-thach", label: "Thử thách", emoji: "🌟", description: "Một việc nhỏ cả lớp cùng làm", roles: TEACHER_ADMIN },

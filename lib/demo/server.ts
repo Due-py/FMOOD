@@ -64,8 +64,10 @@ export async function classScope(profile: Profile): Promise<ClassScope> {
   // tư vấn viên mẫu (dùng để cho thấy "ai thấy gì" trong trình diễn) chỉ bao giờ thấy lớp mẫu
   if (registry?.staffIds.includes(profile.id) && profile.role !== "teacher") return { kind: "only", ids: registry.classIds };
   let own: string[] = [];
-  if (profile.role === "teacher") {
-    const { data } = await createAdminClient().from("classes").select("id").eq("homeroom_teacher_id", profile.id);
+  if (profile.role === "teacher" || profile.role === "wellbeing") {
+    // GVCN: lớp mình chủ nhiệm · GVBM Wellbeing (Demo 3): lớp mình dạy (cột wellbeing_teacher_id, migration 0030)
+    const column = profile.role === "teacher" ? "homeroom_teacher_id" : "wellbeing_teacher_id";
+    const { data } = await createAdminClient().from("classes").select("id").eq(column, profile.id);
     own = (data ?? []).map((c) => c.id as string);
   }
   // demoOn() là của NGƯỜI ĐANG XEM; chỉ áp dụng khi đang hỏi đúng cho chính admin đó

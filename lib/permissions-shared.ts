@@ -12,11 +12,12 @@ import type { Role } from "@/lib/auth";
 import { NAV_GROUPS, type NavGroup, type NavItem } from "@/lib/staff-nav";
 
 /** Nhóm thành viên có cột trong bảng phân quyền (admin luôn toàn quyền nên không có cột). */
-export const PERM_GROUPS = ["teacher", "counselor", "rater"] as const;
+export const PERM_GROUPS = ["teacher", "wellbeing", "counselor", "rater"] as const;
 export type PermGroup = (typeof PERM_GROUPS)[number];
 
 export const PERM_GROUP_LABEL: Record<PermGroup, string> = {
   teacher: "GVCN",
+  wellbeing: "GVBM Wellbeing",
   counselor: "Tư vấn viên",
   rater: "Người chấm",
 };
@@ -112,17 +113,22 @@ export function cellNote(href: string, group: PermGroup): string | null {
   return null;
 }
 
+/** Các cột có trong bảng phân quyền trước Demo 3 (bảng đã lưu không ghi danh sách cột). */
+export const LEGACY_PERM_GROUPS: readonly PermGroup[] = ["teacher", "counselor", "rater"];
+
 /**
  * Bảng quyền đọc từ cài đặt → bảng quyền dùng được: đủ mọi trang (trang mới thêm vào mã lấy mặc định)
  * và bỏ trang / nhóm lạ.
+ * savedGroups: các cột có lúc admin lưu bảng. Cột thêm sau đó (vd. GVBM Wellbeing, Demo 3) lấy quyền mặc định,
+ * để bảng đã lưu từ trước không vô tình khóa hết trang của nhóm mới; admin lưu lại thì dùng đúng lựa chọn của admin.
  */
-export function normalizeGrants(stored: unknown): Grants {
+export function normalizeGrants(stored: unknown, savedGroups: readonly unknown[] = LEGACY_PERM_GROUPS): Grants {
   const raw = stored && typeof stored === "object" && !Array.isArray(stored) ? (stored as Record<string, unknown>) : {};
   const out: Grants = {};
   for (const p of STAFF_PAGES) {
     const saved = Object.hasOwn(raw, p.href) && Array.isArray(raw[p.href]) ? (raw[p.href] as unknown[]) : null;
     const chosen = saved ? saved.filter(isPermGroup) : p.defaults;
-    out[p.href] = PERM_GROUPS.filter((g) => chosen.includes(g));
+    out[p.href] = PERM_GROUPS.filter((g) => (saved && !savedGroups.includes(g) ? p.defaults.includes(g) : chosen.includes(g)));
   }
   return out;
 }
@@ -139,6 +145,8 @@ export function viewerGroups(viewer: Viewer): PermGroup[] {
     groups.push(viewer.role);
     if (viewer.rater) groups.push("rater");
   }
+  // GVBM Wellbeing không được giao chấm bài (bảng test_raters chỉ có GVCN, tư vấn viên)
+  if (viewer.role === "wellbeing") groups.push("wellbeing");
   return groups;
 }
 
