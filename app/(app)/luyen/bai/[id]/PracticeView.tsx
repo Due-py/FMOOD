@@ -17,6 +17,7 @@ import {
 } from "@/app/actions/practice";
 import { clearDraft, draftKey, readDraft, writeDraft } from "@/lib/drafts";
 import { LIMITS, type AttemptView, type PracticeFeedback, type PracticeResult, type PracticeView as View } from "@/lib/practice/shared";
+import { afterRevise, beforeRevise } from "@/lib/practice/encourage";
 import { roleplayBlocked, roleplayOf, roleplayOpening, turnLabel } from "@/lib/practice/roleplay";
 import { MAX_FEEDBACK, missingRequired, PRACTICE_STEPS, STATE_LABEL, STEP_LABEL, type Answers, type PracticeStep } from "@/lib/practice/state";
 import { ROLEPLAY_BREAK_TEXT } from "@/lib/safety/crisis-text";
@@ -1048,6 +1049,7 @@ function FeedbackStep({ userId, cards, ...p }: StepProps & { userId: string; car
   const { view, skill, run, pending, busy } = p;
   const latest = view.attempts[view.attempts.length - 1];
   const first = view.attempts.find((a) => a.version === 1);
+  const second = view.attempts.find((a) => a.version === 2);
   const [revising, setRevising] = useState(false);
   const canAsk = view.feedbackCount < MAX_FEEDBACK && view.feedbackCount < view.attempts.length;
   const canRevise = view.attempts.length === 1 && view.feedbackCount >= 1;
@@ -1060,6 +1062,9 @@ function FeedbackStep({ userId, cards, ...p }: StepProps & { userId: string; car
           {a.feedback && <FeedbackCard feedback={a.feedback} version={a.version} />}
         </div>
       ))}
+
+      {second && first && <Encourage {...afterRevise(first.answers, second.answers)} />}
+      {canRevise && !revising && <Encourage {...beforeRevise(first?.feedback ?? null)} />}
 
       {revising && first ? (
         <Revise userId={userId} {...p} start={first.answers} onDone={() => setRevising(false)} />
@@ -1093,6 +1098,16 @@ function FeedbackStep({ userId, cards, ...p }: StepProps & { userId: string; car
 
       {roleplayOf(view.skill) && <Roleplay {...p} cards={cards} />}
     </section>
+  );
+}
+
+/** Bước khích lệ (Demo 3): một thẻ nhỏ trước khi sửa bài và sau khi lưu bài lần 2. Câu soạn sẵn, không gọi AI. */
+function Encourage({ title, text }: { title: string; text: string }) {
+  return (
+    <div role="status" className="rounded-[22px] bg-c3 px-4 py-3 text-c3-ink">
+      <p className="font-extrabold">{title}</p>
+      <p className="mt-1 text-[15px] leading-relaxed">{text}</p>
+    </div>
   );
 }
 
