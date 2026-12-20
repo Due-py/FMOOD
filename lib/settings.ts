@@ -15,7 +15,7 @@ import {
   type OptionSettings,
 } from "@/lib/ai/chat-style";
 import { inferAuditKind, type AuditKind } from "@/lib/audit-shared";
-import { defaultGrants, PERM_GROUPS, type Grants } from "@/lib/permissions-shared";
+import { defaultGrants, type Grants } from "@/lib/permissions-shared";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // CÀI ĐẶT ADMIN SỬA ĐƯỢC TRÊN WEB
@@ -108,7 +108,8 @@ export function defaultSetting<K extends SettingKey>(key: K): SettingsMap[K] {
     }),
     "kb.config": () => ({ enabled: true, matchCount: 4, minSimilarity: 0.3 }),
     "sel.engine": () => ({ enabled: true }),
-    "staff.pages": () => ({ grants: defaultGrants(), groups: [...PERM_GROUPS] }),
+    // không có groups: getSetting ghép mặc định vào bản đã lưu, có groups ở đây thì bảng lưu trước Demo 3 bị coi là đã có cột GVBM (trống hết)
+    "staff.pages": () => ({ grants: defaultGrants() }),
   };
   return defaults[key]() as SettingsMap[K];
 }

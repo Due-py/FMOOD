@@ -197,6 +197,14 @@ test("ghi nhật ký: mỗi ô đổi là một dòng dễ đọc", () => {
   assert.equal(differsFromDefault(after), true);
 });
 
+test("cột GVBM Wellbeing: bỏ tích được giữ khi đổi ô khác, và được ghi vào nhật ký", () => {
+  const off = setCell(defaultGrants(), "/staff/loi-nho", "wellbeing", false)!;
+  assert.deepEqual(describeChanges(defaultGrants(), off), ["Lời nhờ giúp: bỏ GVBM Wellbeing"]);
+  const next = setCell(off, "/staff/research", "teacher", true)!;
+  assert.equal(next["/staff/loi-nho"].includes("wellbeing"), false);
+  assert.equal(differsFromDefault(off), true);
+});
+
 // ───────── Mọi trang và thao tác đều dùng kiểm tra chung ─────────
 
 const ROOT = path.join(import.meta.dirname, "..");

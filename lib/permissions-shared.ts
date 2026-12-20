@@ -213,7 +213,8 @@ export function navFor(grants: Grants, viewer: Viewer, adminHidden: readonly str
 /** Đổi một ô. null khi trang hoặc nhóm lạ. */
 export function setCell(grants: Grants, href: string, group: PermGroup, on: boolean): Grants | null {
   if (!isStaffPage(href) || !isPermGroup(group)) return null;
-  const current = normalizeGrants(grants);
+  // bảng truyền vào đã đủ mọi cột (pageGrants), không lấy lại mặc định cho cột nào
+  const current = normalizeGrants(grants, PERM_GROUPS);
   const next = new Set(current[href]);
   if (on) next.add(group);
   else next.delete(group);
@@ -222,8 +223,8 @@ export function setCell(grants: Grants, href: string, group: PermGroup, on: bool
 
 /** Các thay đổi giữa hai bảng quyền, mỗi dòng một câu (ghi nhật ký). */
 export function describeChanges(before: Grants, after: Grants): string[] {
-  const a = normalizeGrants(before);
-  const b = normalizeGrants(after);
+  const a = normalizeGrants(before, PERM_GROUPS);
+  const b = normalizeGrants(after, PERM_GROUPS);
   const lines: string[] = [];
   for (const p of STAFF_PAGES) {
     for (const g of PERM_GROUPS) {
