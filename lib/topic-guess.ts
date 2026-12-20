@@ -28,8 +28,21 @@ const words = (s: string) => s.toLowerCase().normalize("NFC").split(/[^\p{L}\p{N
  */
 export function guessTopic(text: string, topics: TopicTriggers[]): string | null {
   let best: { key: string; hits: number } | null = null;
-  for (const m of topicMatches(text, topics)) if (!best || m.triggers.length > best.hits) best = { key: m.key, hits: m.triggers.length };
+  for (const m of topicMatches(text, topics)) {
+    const hits = distinctHits(m.triggers);
+    if (!best || hits > best.hits) best = { key: m.key, hits };
+  }
   return best?.key ?? null;
+}
+
+/**
+ * Số cụm khớp, không tính cụm nằm gọn trong một cụm dài hơn cũng đã khớp (Demo 3, A2).
+ * Trước đây "bố mẹ" khớp cả "bố mẹ", "bố", "mẹ" thành 3 điểm cho Gia đình, nên câu lo chuyện học có nhắc bố mẹ
+ * ("bố mẹ bắt học thêm, sợ điểm kém") bị đoán là Gia đình; trong đợt thử, Gia đình có tỉ lệ "Không phải" cao nhất.
+ */
+export function distinctHits(triggers: string[]): number {
+  const w = triggers.map((t) => ` ${fold(words(t))} `);
+  return w.filter((t, i) => !w.some((o, j) => j !== i && o.length > t.length && o.includes(t))).length;
 }
 
 /** Các chủ đề có cụm từ khớp, kèm đúng những cụm từ đã khớp (để trang Trình diễn cho thấy vì sao trợ lý đoán vậy). */

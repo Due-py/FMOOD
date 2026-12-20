@@ -316,3 +316,17 @@ test("trạng thái lưu trước khi có lời mời: đang ở giữa các bư
   assert.equal(p.agreed, true);
   assert.equal(parseState({ ...old, moves: ["mo"] }).mode, "tro-chuyen");
 });
+
+test("Demo 3: trước khi đưa cách ứng phó, lời dặn luôn có câu xoa dịu gọi đúng cảm xúc bạn ấy đã nói", () => {
+  const s: SelState = { ...IN_FLOW_STATE, known: { emotion: "lo" } };
+  for (const move of ["dua-lua-chon", "chot-buoc-nho", "phan-tu", "chap-nhan", "loi-nho"] as const) {
+    const text = moveInstruction(move, s);
+    assert.match(text, /câu xoa dịu/, move);
+    assert.match(text, /"lo"/, move);
+    assert.match(text, /không nói "đừng lo"/, move);
+  }
+  // bước hỏi để hiểu (gọi tên cảm xúc, cơ thể...) không thêm câu này: vẫn chỉ một việc mỗi lượt
+  for (const move of ["lam-ro-cam-xuc", "hoi-co-the", "tom-tat", "dung-hoi"] as const) assert.doesNotMatch(moveInstruction(move, s), /câu xoa dịu/, move);
+  // chưa biết cảm xúc thì nói chung, không đoán cảm xúc thay bạn ấy
+  assert.match(moveInstruction("dua-lua-chon", IN_FLOW_STATE), /điều bạn ấy đang trải qua/);
+});

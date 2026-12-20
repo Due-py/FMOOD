@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { guessTopic } from "./topic-guess";
+import { distinctHits, guessTopic } from "./topic-guess";
 
 const TOPICS = [
   { key: "hoc-tap", triggers: ["bài kiểm tra", "kiểm tra", "thi", "điểm kém", "bài tập"] },
@@ -61,4 +61,15 @@ test("cụm một chữ vẫn khớp khi đứng riêng", () => {
   assert.equal(guessTopic("dạo này mình thấy mình xấu quá", SEED), "ban-than");
   assert.equal(guessTopic("mai thi toán rồi", SEED), "hoc-tap");
   assert.equal(guessTopic("bố mình hay mắng mình", SEED), "gia-dinh");
+});
+
+test("Demo 3 (A2): cụm nằm gọn trong cụm dài hơn chỉ tính một lần (\"bố mẹ\" không thành 3 điểm Gia đình)", () => {
+  const topics = [
+    { key: "gia-dinh", triggers: ["bố mẹ", "bị mắng", "bố", "mẹ"] },
+    { key: "hoc-tap", triggers: ["bài kiểm tra", "kiểm tra", "điểm kém", "học thêm"] },
+  ];
+  assert.equal(distinctHits(["bố mẹ", "bố", "mẹ"]), 1);
+  assert.equal(distinctHits(["bài kiểm tra", "kiểm tra", "điểm kém"]), 2);
+  assert.equal(guessTopic("bố mẹ bắt mình học thêm, sợ điểm kém lắm", topics), "hoc-tap");
+  assert.equal(guessTopic("bố mẹ cứ mắng mình, bị mắng suốt", topics), "gia-dinh");
 });

@@ -474,6 +474,18 @@ export const maxQuestions = (move: SelMove | null): number => (move === "dung-ho
 /** Các bước cần nhắc "nỗi lo có lý do" khi bạn ấy từng thấy chuyện xảy ra với người khác. */
 const SAW_OTHERS_MOVES: SelMove[] = ["hoi-co-the", "hoi-suy-nghi", "tom-tat", "xin-phep-xem-lai", "xem-lai-suy-nghi", "chap-nhan", "dua-lua-chon"];
 
+/**
+ * Bước tới lúc ứng phó / giải pháp. Demo 3 (góp ý chuyên gia 14/11: "AI cần xoa dịu cảm xúc kỹ hơn trước khi hỏi giải pháp"):
+ * ở các bước này trợ lý luôn mở đầu bằng một câu xoa dịu, gọi đúng cảm xúc bạn ấy đã nói, rồi mới đưa cách.
+ * Chỉ thêm lời dặn, không đổi bước được chọn (bộ thử chọn bước giữ nguyên).
+ */
+export const SOOTHE_MOVES: SelMove[] = ["dua-lua-chon", "chot-buoc-nho", "phan-tu", "chap-nhan", "loi-nho"];
+
+export function sootheLine(s: SelState): string {
+  const feeling = s.known.emotion ? `cảm xúc bạn ấy đã nói ("${s.known.emotion}")` : "điều bạn ấy đang trải qua";
+  return `Mở đầu lượt này bằng MỘT câu xoa dịu ngắn, ấm áp, gọi đúng ${feeling} và cho thấy cảm xúc đó là dễ hiểu (ví dụ "Lo như vậy trước giờ kiểm tra là chuyện dễ hiểu, bạn đã kể ra được là tốt rồi."). Không vội, không nói "đừng lo", không xem nhẹ chuyện bạn ấy kể; sau câu đó mới làm việc của bước này.`;
+}
+
 /** Dòng "LƯỢT NÀY" thêm vào cuối lời dặn (rỗng: không thêm). */
 export function moveInstruction(move: SelMove, s: SelState): string {
   const what = INSTRUCTION[move];
@@ -486,6 +498,7 @@ export function moveInstruction(move: SelMove, s: SelState): string {
   const result = { worked: "làm được / có ích", not_worked: "chưa được" } as const;
   return [
     `LƯỢT NÀY (bộ điều phối SEL chọn, làm đúng bước này; vẫn theo mọi quy tắc ở trên): ${what}`,
+    SOOTHE_MOVES.includes(move) ? sootheLine(s) : "",
     facts.length ? `Bạn ấy đã tự nói (không hỏi lại những ý này, không thêm điều bạn ấy chưa nói): ${facts.join("; ")}.` : "",
     s.other ? `Người liên quan trong chuyện: "${s.other}".` : "",
     s.sawOthers && SAW_OTHERS_MOVES.includes(move)
