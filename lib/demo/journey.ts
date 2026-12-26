@@ -25,7 +25,7 @@ export async function journeyData(studentId: string) {
   const db = createAdminClient();
   const today = dayKey();
   const [cls, checkins, worries, checks, activity, badges, help, habits, harvests, plants, convs, content, followup, registry] = await Promise.all([
-    db.from("classes").select("id, name, homeroom:profiles!classes_homeroom_teacher_id_fkey(id, nickname)").eq("id", profile.class_id ?? "").maybeSingle(),
+    db.from("classes").select("id, name, wellbeing:profiles!classes_wellbeing_teacher_id_fkey(id, nickname)").eq("id", profile.class_id ?? "").maybeSingle(),
     db.from("checkins").select("emotions, created_at").eq("user_id", studentId).order("created_at"),
     db.from("worries").select("id, topic, note, level_start, level_now, status, next_check_at, created_at").eq("user_id", studentId).order("created_at"),
     db.from("worry_checks").select("worry_id, level, feeling, created_at").eq("user_id", studentId).order("created_at"),
@@ -105,7 +105,7 @@ export async function journeyData(studentId: string) {
     events.push({ at: b.earned_at as string, emoji: info.emoji, title: `Nhận huy hiệu "${info.name}"`, tone: "butter" });
   }
   for (const h of help.data ?? []) {
-    events.push({ at: h.created_at as string, emoji: "🙋", title: `Nhờ ${h.to_role === "counselor" ? "phòng tham vấn" : "thầy cô chủ nhiệm"} nói chuyện`, tone: "lilac" });
+    events.push({ at: h.created_at as string, emoji: "🙋", title: `Nhờ ${h.to_role === "wellbeing" ? "thầy cô Wellbeing" : h.to_role === "counselor" ? "cán bộ tư vấn tâm lý" : "thầy cô chủ nhiệm"} nói chuyện`, tone: "lilac" });
     if (h.reply) events.push({ at: h.replied_at as string, emoji: "💌", title: `${h.replied_by_name} trả lời`, detail: h.reply as string, tone: "lilac" });
   }
   for (const h of harvests.data ?? []) events.push({ at: h.created_at as string, emoji: h.plant_emoji as string, title: `Thu hoạch cây ${h.plant_name}`, tone: "mint" });
@@ -122,9 +122,9 @@ export async function journeyData(studentId: string) {
   const progress = Math.max(0, earned - spent);
   const stage = plant ? plant.stages[stageFor(plant.stages, progress)] : null;
 
-  // ── Ai thấy gì: GVCN xem bằng đúng hàm của trang GVCN ──
-  const homeroom = cls.data?.homeroom as unknown as { id: string; nickname: string } | null;
-  const teacher = homeroom ? await demoProfile(homeroom.id) : null;
+  // ── Ai thấy gì: GVBM Wellbeing và cán bộ tư vấn tâm lý xem bằng đúng hàm của trang thầy cô ──
+  const wellbeing = cls.data?.wellbeing as unknown as { id: string; nickname: string } | null;
+  const teacher = wellbeing ? await demoProfile(wellbeing.id) : null;
   const teacherAlerts = teacher ? await listAlerts(teacher, { studentId }) : [];
   const counselor = registry ? await demoProfile(registry.showcase.counselor) : null;
   const counselorAlerts = counselor ? await listAlerts(counselor, { studentId }) : [];
@@ -133,7 +133,7 @@ export async function journeyData(studentId: string) {
 
   return {
     student: { id: profile.id, nickname: profile.nickname, className: (cls.data?.name as string | undefined) ?? null },
-    teacherName: homeroom?.nickname ?? null,
+    teacherName: wellbeing?.nickname ?? null,
     counselorName: counselor?.nickname ?? null,
     calendar,
     checkinDays: byDay.size,
@@ -145,8 +145,8 @@ export async function journeyData(studentId: string) {
     privateCounts: { messages: messages ?? 0, conversations: convIds.length, notes: worryList.filter((w) => w.note).length },
     teacherSees: teacherAlerts.map((a) => ({ type: a.type, severity: a.severity, hidden: a.contentHidden, at: a.created_at })),
     counselorSees: counselorAlerts.map((a) => ({ type: a.type, severity: a.severity, excerpt: a.excerpt, status: a.status, at: a.created_at })),
-    helpToTeacher: (help.data ?? []).filter((h) => h.to_role === "teacher").length,
-    helpToCounselor: (help.data ?? []).filter((h) => h.to_role === "counselor").length,
+    helpToTeacher: (help.data ?? []).filter((h) => h.to_role === "wellbeing").length,
+    helpToCounselor: (help.data ?? []).filter((h) => h.to_role !== "wellbeing").length,
     followup: followup as FollowupLoop | null,
     nextCheck: openWorry ? { label: openWorry.label, emoji: openWorry.emoji, at: openWorry.nextCheckAt as string } : null,
   };

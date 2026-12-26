@@ -6,7 +6,7 @@ const alert = {
   id: "a1",
   excerpt: "đoạn tin nhắn của học sinh",
   reasons: ["lý do từ nội dung"],
-  note: "ghi chú của tư vấn viên",
+  note: "ghi chú của cán bộ tư vấn tâm lý",
   nickname: "Mèo",
   status: "new" as const,
 };
@@ -18,7 +18,7 @@ test("nhóm dưới 5 bạn thì ẩn", () => {
   assert.equal(hideSmall(0), null);
 });
 
-test("giáo viên không nhận được nội dung, lý do hay ghi chú của cảnh báo", () => {
+test("tài khoản GVCN cũ không nhận được nội dung, lý do hay ghi chú của cảnh báo", () => {
   const seen = alertForViewer(alert, "teacher");
   assert.equal(seen.excerpt, null);
   assert.deepEqual(seen.reasons, []);
@@ -27,7 +27,7 @@ test("giáo viên không nhận được nội dung, lý do hay ghi chú của c
   assert.equal(seen.nickname, "Mèo");
 });
 
-test("tư vấn viên và admin đọc được đoạn đáng lo để xử lý", () => {
+test("cán bộ tư vấn tâm lý và admin đọc được đoạn đáng lo để xử lý", () => {
   for (const role of ["counselor", "admin"] as const) {
     const seen = alertForViewer(alert, role);
     assert.equal(seen.excerpt, alert.excerpt);
@@ -36,11 +36,12 @@ test("tư vấn viên và admin đọc được đoạn đáng lo để xử lý
   }
 });
 
-test("giáo viên chỉ xem trạng thái, không đổi được cảnh báo (phòng tham vấn xử lý)", () => {
+test("tài khoản GVCN cũ không thấy và không đổi được cảnh báo (vai trò bỏ từ 26/12)", () => {
+  assert.equal(canSeeAlerts("teacher"), false);
   assert.equal(canHandleAlerts("teacher"), false);
 });
 
-test("tư vấn viên và admin xử lý cảnh báo", () => {
+test("cán bộ tư vấn tâm lý và admin xử lý cảnh báo", () => {
   assert.equal(canHandleAlerts("counselor"), true);
   assert.equal(canHandleAlerts("admin"), true);
 });
@@ -53,7 +54,7 @@ test("GVBM Wellbeing (Demo 3): không thấy danh sách cảnh báo, không đ�
   assert.deepEqual(seen.reasons, []);
   assert.equal(seen.note, null);
   assert.equal(seen.contentHidden, true);
-  // GVCN, tư vấn viên, admin vẫn thấy danh sách như trước
-  for (const role of ["teacher", "counselor", "admin"] as const) assert.equal(canSeeAlerts(role), true, role);
+  // chỉ cán bộ tư vấn tâm lý và admin thấy danh sách
+  for (const role of ["counselor", "admin"] as const) assert.equal(canSeeAlerts(role), true, role);
   assert.equal(canSeeAlerts("student"), false);
 });

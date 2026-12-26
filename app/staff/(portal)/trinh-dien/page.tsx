@@ -55,7 +55,7 @@ export default async function DemoHubPage() {
                   <li key={c.id} className="rounded-2xl bg-mint/70 px-4 py-3">
                     <p className="font-display text-lg font-bold">{c.name}</p>
                     <p className="text-sm">
-                      {c.students} bạn · GVCN {c.teacher ?? "chưa có"}
+                      {c.students} bạn · GVBM Wellbeing {c.teacher ?? "chưa có"}
                     </p>
                     <p className="text-xs text-muted">Mã lớp {c.code} (không ai đăng nhập được)</p>
                   </li>
@@ -82,7 +82,7 @@ export default async function DemoHubPage() {
             </>
           ) : (
             <p className="mt-1 text-sm text-muted">
-              Chưa có. Bấm Tạo để có 3 lớp mẫu (7A, 7B, 8C · 58 bạn), 3 GVCN mẫu, 1 tư vấn viên mẫu và 30 ngày hoạt động, cùng phiếu khảo sát của 1 lớp
+              Chưa có. Bấm Tạo để có 3 lớp mẫu (7A, 7B, 8C · 58 bạn), 3 GVBM Wellbeing mẫu, 1 cán bộ tư vấn tâm lý mẫu và 30 ngày hoạt động, cùng phiếu khảo sát của 1 lớp
               không dùng app.
             </p>
           )}

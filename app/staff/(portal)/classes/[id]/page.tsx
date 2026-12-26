@@ -32,17 +32,16 @@ export default async function ClassDetailPage({ params }: PageProps<"/staff/clas
   if (!cls) notFound();
 
   const isAdmin = profile.role === "admin";
-  const [stats, pulse, practice, students, alerts, staff, canReset] = await Promise.all([
+  const canReset = canResetStudentPassword(profile);
+  const [stats, pulse, practice, students, alerts, staff] = await Promise.all([
     classStats(profile, id),
     classPulse(profile, id),
     classPractice(profile, id),
     listStudents(profile, id),
     listAlerts(profile, { classId: id, status: "open" }),
     isAdmin ? listStaff() : Promise.resolve([]),
-    canResetStudentPassword(profile, id),
   ]);
   auditAlertView(profile, alerts, "/staff/classes/[id]");
-  const teachers = staff.filter((s) => s.role === "teacher" && !s.locked_at).map((s) => ({ id: s.id, name: s.name }));
   const wellbeingTeachers = staff.filter((s) => s.role === "wellbeing" && !s.locked_at).map((s) => ({ id: s.id, name: s.name }));
 
   return (
@@ -56,7 +55,7 @@ export default async function ClassDetailPage({ params }: PageProps<"/staff/clas
           <span className={pill}>{cls.grade ? `Khối ${cls.grade}` : "Lớp học"}</span>
           <h1 className="mt-2 font-display text-4xl font-extrabold tracking-tight">Lớp {cls.name}</h1>
           <p className="mt-1 text-muted">
-            GVCN: {cls.homeroom?.name ?? "chưa gán"} · GVBM Wellbeing: {cls.wellbeing?.name ?? "chưa gán"} · {cls.studentCount} học sinh · báo khi nặng lòng {cls.negative_streak_days} ngày liền
+            GVBM Wellbeing: {cls.wellbeing?.name ?? "chưa gán"} · {cls.studentCount} học sinh · báo khi nặng lòng {cls.negative_streak_days} ngày liền
           </p>
         </div>
         <div className="rounded-[var(--radius-card)] bg-butter px-5 py-3 text-center">
@@ -175,12 +174,11 @@ export default async function ClassDetailPage({ params }: PageProps<"/staff/clas
           <h2 className="mb-4 font-display text-xl font-bold tracking-tight">Cài đặt lớp</h2>
           <ClassForm
             classId={cls.id}
-            teachers={teachers} wellbeingTeachers={wellbeingTeachers}
+            wellbeingTeachers={wellbeingTeachers}
             initial={{
               name: cls.name,
               grade: cls.grade ? String(cls.grade) : "",
               negative_streak_days: String(cls.negative_streak_days),
-              homeroom_teacher_id: cls.homeroom?.id ?? "",
               wellbeing_teacher_id: cls.wellbeing?.id ?? "",
             }}
           />

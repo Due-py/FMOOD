@@ -13,20 +13,15 @@ export default async function ClassesPage() {
   const profile = await requirePage("/staff/classes");
   const isAdmin = profile.role === "admin";
   const [classes, staff] = await Promise.all([listClasses(profile), isAdmin ? listStaff() : Promise.resolve([])]);
-  const teachers = staff.filter((s) => s.role === "teacher" && !s.locked_at).map((s) => ({ id: s.id, name: s.name }));
   const wellbeingTeachers = staff.filter((s) => s.role === "wellbeing" && !s.locked_at).map((s) => ({ id: s.id, name: s.name }));
 
   return (
     <>
-      <PageHeader eyebrow={profile.role === "teacher" ? "Lớp thầy cô chủ nhiệm" : profile.role === "wellbeing" ? "Lớp thầy cô dạy Wellbeing" : "Tất cả các lớp"} title="Tình hình lớp" />
+      <PageHeader eyebrow={profile.role === "wellbeing" ? "Lớp thầy cô dạy Wellbeing" : "Tất cả các lớp"} title="Tình hình lớp" />
 
       {classes.length === 0 ? (
         <p className="rounded-3xl bg-surface-2 p-6 text-center text-muted">
-          {profile.role === "teacher"
-            ? "Thầy cô chưa được gán lớp chủ nhiệm nào."
-            : profile.role === "wellbeing"
-              ? "Thầy cô chưa được gán lớp Wellbeing nào. Nhờ admin gán ở trang lớp."
-              : "Chưa có lớp nào."}
+          {profile.role === "wellbeing" ? "Thầy cô chưa được gán lớp Wellbeing nào. Nhờ admin gán ở trang lớp." : "Chưa có lớp nào."}
         </p>
       ) : (
         <div className="overflow-x-auto rounded-[var(--radius-card)] border border-line bg-surface">
@@ -35,7 +30,7 @@ export default async function ClassesPage() {
               <tr className="border-b border-line text-left text-muted">
                 <th className="px-5 py-3 font-medium">Lớp</th>
                 <th className="px-3 py-3 font-medium">Mã lớp</th>
-                <th className="px-3 py-3 font-medium">GVCN</th>
+                <th className="px-3 py-3 font-medium">GVBM Wellbeing</th>
                 <th className="px-3 py-3 text-right font-medium">Học sinh</th>
                 <th className="px-3 py-3 text-right font-medium">Cảnh báo</th>
                 <th className="px-5 py-3" />
@@ -51,7 +46,7 @@ export default async function ClassesPage() {
                     {c.grade && <span className="ml-2 text-xs text-muted">Khối {c.grade}</span>}
                   </td>
                   <td className="px-3 py-3 font-mono font-bold tracking-wider">{c.code}</td>
-                  <td className="px-3 py-3">{c.homeroom?.name ?? <span className="text-muted">Chưa gán</span>}</td>
+                  <td className="px-3 py-3">{c.wellbeing?.name ?? <span className="text-muted">Chưa gán</span>}</td>
                   <td className="px-3 py-3 text-right tabular-nums">{c.studentCount}</td>
                   <td className="px-3 py-3 text-right tabular-nums">
                     {c.openAlerts > 0 ? (
@@ -76,7 +71,7 @@ export default async function ClassesPage() {
         <section className={`${card} mt-8`}>
           <h2 className="mb-1 font-display text-xl font-bold tracking-tight">Tạo lớp mới</h2>
           <p className="mb-4 text-sm text-muted">Mã lớp được tạo tự động để đưa cho học sinh đăng ký.</p>
-          <ClassForm teachers={teachers} wellbeingTeachers={wellbeingTeachers} />
+          <ClassForm wellbeingTeachers={wellbeingTeachers} />
         </section>
       )}
     </>

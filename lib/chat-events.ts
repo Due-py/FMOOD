@@ -17,6 +17,8 @@ export type ChatEvent =
   | { type: "summary"; text: string }
   /** đã trò chuyện ≥ 20 phút hôm nay (máy chủ đếm): trình duyệt hiện lời nhắc nghỉ, không khóa gì */
   | { type: "rest"; minutes: number }
+  /** số tin còn lại hôm nay (lib/chat-quota.ts): trình duyệt báo khi còn ít, không khóa ô nhắn */
+  | { type: "quota"; left: number }
   /** thẻ "Muốn luyện một kỹ năng không?" (máy chủ quyết định lúc hiện; chỉ tên và đường dẫn kỹ năng) */
   | { type: "practice_offer"; skills: OfferSkill[] }
   /** panel "Trong cuộc trò chuyện này": điều học sinh đã xác nhận / đã chọn */

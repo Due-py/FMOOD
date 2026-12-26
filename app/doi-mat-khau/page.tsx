@@ -23,7 +23,7 @@ export default async function NewPasswordPage() {
       </p>
       <NewPasswordForm />
       <p className="mt-4 text-sm text-muted">
-        Nếu bạn <strong>không</strong> nhờ thầy cô đặt lại mật khẩu, hãy báo phòng tham vấn hoặc thầy cô chủ nhiệm.
+        Nếu bạn <strong>không</strong> nhờ thầy cô đặt lại mật khẩu, hãy báo cán bộ tư vấn tâm lý hoặc một thầy cô bạn tin.
       </p>
       <a href="/signout" className="mt-6 text-sm font-semibold text-muted underline underline-offset-4 hover:text-ink">
         Đăng xuất

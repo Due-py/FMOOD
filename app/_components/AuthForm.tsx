@@ -67,7 +67,7 @@ export function AuthForm() {
       if (signInError) {
         setError(
           signInError.code === "user_banned"
-            ? "Tài khoản này đang bị khóa. Hỏi thầy cô chủ nhiệm nhé."
+            ? "Tài khoản này đang bị khóa. Hỏi thầy cô nhé."
             : signInError.status === 429
             ? "Bạn thử hơi nhiều lần rồi. Đợi một lát rồi thử lại nhé."
               : "Mã lớp, biệt danh hoặc mật khẩu chưa đúng.",
@@ -119,7 +119,7 @@ export function AuthForm() {
           label="Mã lớp"
           emoji="🏫"
           tint="bg-c5"
-          hint={mode === "register" ? "Thầy cô chủ nhiệm sẽ cho bạn mã này" : undefined}
+          hint={mode === "register" ? "Thầy cô sẽ cho bạn mã này" : undefined}
         >
           <input
             name="classCode"
@@ -156,7 +156,7 @@ export function AuthForm() {
             label="Họ và tên"
             emoji="🪪"
             tint="bg-c3"
-            hint="Chỉ thầy cô chủ nhiệm và phòng tham vấn thấy, để có thể giúp bạn kịp thời khi cần."
+            hint="Chỉ thầy cô phụ trách và cán bộ tư vấn tâm lý thấy, để có thể giúp bạn kịp thời khi cần."
           >
             <input name="fullName" required autoComplete="name" placeholder="VD: Nguyễn Văn An" className={input} />
           </Field>
@@ -201,7 +201,7 @@ export function AuthForm() {
 
         {mode === "login" && (
           <p className="pt-1 text-center text-[13px] text-muted">
-            <span aria-hidden>🤔</span> Quên mật khẩu? Nhờ thầy cô chủ nhiệm đặt lại giúp bạn nhé.
+            <span aria-hidden>🤔</span> Quên mật khẩu? Nói với thầy cô để admin F-Mood đặt lại giúp bạn nhé.
           </p>
         )}
       </form>

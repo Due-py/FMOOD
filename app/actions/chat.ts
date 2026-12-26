@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { isReason } from "@/lib/feedback";
 import { requireProfile } from "@/lib/auth";
+import { recordDeleted, todayMessagesIn } from "@/lib/chat-quota-server";
 import { STOP_LINE } from "@/lib/chat-loop";
 import { dayKey } from "@/lib/dates";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -14,7 +15,11 @@ import { createClient } from "@/lib/supabase/server";
 export async function deleteConversation(id: string, goBack = false) {
   const profile = await requireProfile();
   const supabase = await createClient();
-  await supabase.from("conversations").delete().eq("id", id).eq("user_id", profile.id);
+  // tin hôm nay bị xóa theo vẫn tính vào giới hạn mỗi ngày (chỉ ghi con số)
+  const admin = createAdminClient();
+  const sentToday = await todayMessagesIn(admin, id, profile.id);
+  const { data: deleted } = await supabase.from("conversations").delete().eq("id", id).eq("user_id", profile.id).select("id");
+  if (deleted?.length) await recordDeleted(admin, profile.id, sentToday);
   revalidatePath("/chat");
   if (goBack) redirect("/chat");
 }

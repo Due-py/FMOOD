@@ -239,7 +239,7 @@ export default function IntroPage() {
           </Reveal>
           <RevealGroup className="mt-10 grid gap-4 sm:grid-cols-2">
             {[
-              { href: "/", mood: "happy" as const, t: "Mình là học sinh", d: "Dùng mã lớp thầy cô chủ nhiệm đưa cho bạn để tạo tài khoản hoặc đăng nhập." },
+              { href: "/", mood: "happy" as const, t: "Mình là học sinh", d: "Dùng mã lớp thầy cô đưa cho bạn để tạo tài khoản hoặc đăng nhập." },
               { href: "/staff/login", mood: "calm" as const, t: "Tôi là thầy cô", d: "Theo dõi lớp, nhận lời hẹn và cảnh báo để kịp hỗ trợ học sinh." },
             ].map((x) => (
               <RevealItem key={x.href}>

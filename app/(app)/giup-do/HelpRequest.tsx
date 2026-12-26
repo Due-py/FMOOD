@@ -6,7 +6,7 @@ import { ShieldIcon } from "@/components/ui/icons";
 import { cn } from "@/components/ui/cn";
 import { btnUrgent, CardHead, helpCard, helpInput } from "./fun";
 
-/** Nút báo thầy cô: thầy cô chủ nhiệm và phòng tham vấn sẽ liên hệ với bạn. Giao diện vui: thẻ trắng, nút đỏ to (việc gấp). */
+/** Nút báo thầy cô: cán bộ tư vấn tâm lý của trường sẽ liên hệ với bạn. Giao diện vui: thẻ trắng, nút đỏ to (việc gấp). */
 export function HelpRequest() {
   const [note, setNote] = useState("");
   const [status, setStatus] = useState<"idle" | "sent" | "already" | "error">("idle");
@@ -22,7 +22,7 @@ export function HelpRequest() {
             <span className="block font-display text-base font-bold text-c2-ink">
               {status === "sent" ? "Đã báo thầy cô." : "Thầy cô đã nhận được lời nhờ của bạn rồi."}
             </span>
-            Thầy cô chủ nhiệm và phòng tham vấn sẽ tìm gặp bạn sớm nhất có thể. Nếu đang nguy hiểm, đừng chờ: gọi <strong>115</strong> hoặc{" "}
+            Cán bộ tư vấn tâm lý của trường sẽ tìm gặp bạn sớm nhất có thể. Nếu đang nguy hiểm, đừng chờ: gọi <strong>115</strong> hoặc{" "}
             <strong>111</strong> ngay.
           </span>
         </p>
@@ -49,7 +49,7 @@ export function HelpRequest() {
         emoji="🙋"
         tint="bg-danger-soft"
         title="Nhờ thầy cô liên hệ với mình"
-        sub="Thầy cô chủ nhiệm và phòng tham vấn sẽ được báo ngay. Lời nhắn là không bắt buộc."
+        sub="Cán bộ tư vấn tâm lý của trường sẽ được báo ngay. Lời nhắn là không bắt buộc."
       />
       <label className="block">
         <span className="sr-only">Lời nhắn cho thầy cô (không bắt buộc)</span>

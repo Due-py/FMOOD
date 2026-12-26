@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import { requirePage } from "@/lib/permissions";
 import { SettingHistory } from "@/components/admin/SettingHistory";
 import { getStyleSettings } from "@/lib/assistant";
-import { getSettingMeta } from "@/lib/settings";
+import { getSetting, getSettingMeta } from "@/lib/settings";
 import { PageHeader } from "@/components/PageHeader";
+import { Section } from "@/components/admin/AdminUI";
+import { DailyLimitForm } from "./DailyLimitForm";
 import { ChatStyleForms } from "./ChatStyleForms";
 
 export const metadata: Metadata = { title: "Tùy chọn trò chuyện" };
@@ -14,7 +16,7 @@ export const metadata: Metadata = { title: "Tùy chọn trò chuyện" };
  */
 export default async function ChatStylePage() {
   await requirePage("/staff/may/tro-chuyen");
-  const [styles, meta] = await Promise.all([getStyleSettings(), getSettingMeta("style.characters")]);
+  const [styles, meta, daily] = await Promise.all([getStyleSettings(), getSettingMeta("style.characters"), getSetting("chat.daily")]);
   return (
     <div className="space-y-6">
       <PageHeader eyebrow="Trợ lý AI" title="Tùy chọn trò chuyện">
@@ -25,6 +27,12 @@ export default async function ChatStylePage() {
           {meta.updatedBy && ` Nhân vật sửa lần cuối bởi ${meta.updatedBy}.`}
         </p>
       </PageHeader>
+      <Section
+        title="Giới hạn số tin mỗi ngày"
+        description="Để đỡ tốn tiền AI. Tính lại lúc 0 giờ. Khi hết lượt, tin bình thường nhận câu soạn sẵn hẹn ngày mai; mọi tin vẫn được kiểm tra an toàn, tin đáng lo vẫn được trả lời và báo thầy cô như thường."
+      >
+        <DailyLimitForm initial={daily} />
+      </Section>
       <ChatStyleForms
         initial={styles}
         histories={{

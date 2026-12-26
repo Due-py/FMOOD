@@ -31,7 +31,7 @@ export async function listHelpRequests(
   let query = createAdminClient()
     .from("help_requests")
     .select(COLS)
-    .eq("to_role", scope.toRole)
+    .in("to_role", scope.toRoles)
     .order("created_at", { ascending: false })
     .limit(limit);
   if (scope.classIds) query = query.in("class_id", scope.classIds);
@@ -49,7 +49,7 @@ export async function countHelpWaiting(profile: Profile): Promise<number> {
   let query = createAdminClient()
     .from("help_requests")
     .select("id", { count: "exact", head: true })
-    .eq("to_role", scope.toRole)
+    .in("to_role", scope.toRoles)
     .eq("status", "new");
   if (scope.classIds) query = query.in("class_id", scope.classIds);
   const { count } = await inClassScope(query, await classScope(profile));

@@ -113,7 +113,7 @@ export async function createDemoData(actorName: string): Promise<DemoResult<{ su
       })),
     ]);
     for (const c of data.classes) {
-      const { error } = await db.from("classes").update({ homeroom_teacher_id: c.homeroom_teacher_id }).eq("id", c.id);
+      const { error } = await db.from("classes").update({ wellbeing_teacher_id: c.wellbeing_teacher_id }).eq("id", c.id);
       if (error) throw error;
     }
     for (const table of [

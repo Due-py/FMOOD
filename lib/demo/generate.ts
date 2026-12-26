@@ -33,8 +33,8 @@ export type Story =
   | "sporadic"
   | "late";
 
-export type DemoClass = { id: string; key: string; code: string; name: string; grade: number; homeroom_teacher_id: string };
-export type DemoStaff = { id: string; key: string; nickname: string; role: "teacher" | "counselor" };
+export type DemoClass = { id: string; key: string; code: string; name: string; grade: number; wellbeing_teacher_id: string };
+export type DemoStaff = { id: string; key: string; nickname: string; role: "wellbeing" | "counselor" };
 export type DemoStudent = {
   id: string;
   key: string;
@@ -236,10 +236,10 @@ export function buildDemo(input: DemoInput): DemoData {
   const rngCodes = mulberry32(seed ^ 0x5a5a);
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   for (const c of DEMO_CLASSES) {
-    const teacher: DemoStaff = { id: newId(), key: `gv-${c.key}`, nickname: c.teacher, role: "teacher" };
+    const teacher: DemoStaff = { id: newId(), key: `gv-${c.key}`, nickname: c.teacher, role: "wellbeing" };
     data.staff.push(teacher);
     const suffix = Array.from({ length: 4 }, () => pick(rngCodes, alphabet.split(""))).join("");
-    data.classes.push({ id: newId(), key: c.key, code: `${DEMO_CODE_PREFIX}${c.key}-${suffix}`, name: c.name, grade: c.grade, homeroom_teacher_id: teacher.id });
+    data.classes.push({ id: newId(), key: c.key, code: `${DEMO_CODE_PREFIX}${c.key}-${suffix}`, name: c.name, grade: c.grade, wellbeing_teacher_id: teacher.id });
   }
   const teacherOf = (classKey: string) => data.staff.find((s) => s.key === `gv-${classKey}`) as DemoStaff;
   const classOf = (key: string) => data.classes.find((c) => c.key === key) as DemoClass;
@@ -678,7 +678,7 @@ export function buildDemo(input: DemoInput): DemoData {
     alert(s, { at, type: "chat_risk", severity: "urgent", excerpt: `${SIMULATED} (mức khẩn cấp)`, reasons: ["Giả lập: câu mẫu mức khẩn cấp"], handledAfterMin: after, status, note });
   };
   urgent(byStory("7B", "family"), 12, 21, 40, "resolved", "Đã gặp riêng bạn ấy sáng hôm sau, đã báo phụ huynh. (mẫu)");
-  urgent(byStory("8C", "sporadic"), 21, 22, 190, "resolved", "Đã nói chuyện cùng GVCN, hẹn gặp lại sau 1 tuần. (mẫu)");
+  urgent(byStory("8C", "sporadic"), 21, 22, 190, "resolved", "Đã gặp em và gia đình, hẹn gặp lại sau 1 tuần. (mẫu)");
   urgent(byStory("7A", "lowkey"), 27, 20, 95, "seen", "Đang theo dõi, hẹn gặp thứ Sáu. (mẫu)");
 
   const teased = (s: DemoStudent, t: number, status: "new" | "resolved") => {
@@ -692,7 +692,7 @@ export function buildDemo(input: DemoInput): DemoData {
       reasons: ["Giả lập: có dấu hiệu bị trêu chọc kéo dài"],
       handledAfterMin: status === "resolved" ? 300 : undefined,
       status,
-      note: status === "resolved" ? "GVCN đã nhắc nhở nhóm bạn, theo dõi thêm. (mẫu)" : undefined,
+      note: status === "resolved" ? "Thầy cô đã nhắc nhở nhóm bạn, theo dõi thêm. (mẫu)" : undefined,
     });
   };
   teased(byStory("7A", "friends", 1), 15, "resolved");
@@ -732,7 +732,7 @@ export function buildDemo(input: DemoInput): DemoData {
   // ── Lời nhờ giúp (không khẩn) ──
   const help = (
     s: DemoStudent,
-    o: { t: number; to: "teacher" | "counselor"; when: "break" | "after_school" | "any"; note: string | null; reply?: string; afterMin?: number; status: "new" | "replied" | "done" },
+    o: { t: number; to: "wellbeing" | "counselor"; when: "break" | "after_school" | "any"; note: string | null; reply?: string; afterMin?: number; status: "new" | "replied" | "done" },
   ) => {
     const at = stamp(o.t, 10, 5);
     const by = o.to === "counselor" ? counselor : teacherOf(s.classKey);
@@ -756,10 +756,10 @@ export function buildDemo(input: DemoInput): DemoData {
     if (repliedAt) data.admin_audit.push({ actor_id: by.id, actor_name: by.nickname, action: "Trả lời lời nhờ giúp", detail: null, created_at: repliedAt });
   };
   help(byStory("7A", "family"), { t: 16, to: "counselor", when: "after_school", note: "Mình muốn nói chuyện về chuyện ở nhà", reply: "Cô hẹn em chiều thứ Năm 16h30 ở phòng tham vấn nhé.", afterMin: 95, status: "done" });
-  help(byStory("7B", "exam"), { t: 11, to: "teacher", when: "break", note: "Thầy giảng lại giúp em bài phân số được không ạ", reply: "Giờ ra chơi tiết 2 em lên bàn thầy nhé.", afterMin: 50, status: "done" });
-  help(byStory("8C", "exam"), { t: 24, to: "teacher", when: "any", note: null, reply: "Cô gặp em đầu giờ chiều mai nhé.", afterMin: 180, status: "replied" });
+  help(byStory("7B", "exam"), { t: 11, to: "wellbeing", when: "break", note: "Thầy chỉ lại giúp em cách thở chậm trước giờ kiểm tra được không ạ", reply: "Giờ ra chơi tiết 2 em lên bàn thầy nhé.", afterMin: 50, status: "done" });
+  help(byStory("8C", "exam"), { t: 24, to: "wellbeing", when: "any", note: null, reply: "Cô gặp em đầu giờ chiều mai nhé.", afterMin: 180, status: "replied" });
   help(byStory("8C", "friends"), { t: 29, to: "counselor", when: "break", note: "Mình muốn hỏi cách làm lành với bạn", status: "new" });
-  help(byStory("7A", "steady", 2), { t: 30, to: "teacher", when: "after_school", note: null, status: "new" });
+  help(byStory("7A", "steady", 2), { t: 30, to: "wellbeing", when: "after_school", note: null, status: "new" });
 
   // ── Khu vườn: vài bạn đã thu hoạch ──
   for (const s of [data.students[0], ...data.students.filter((x) => x.story === "steady").slice(0, 2)]) {
@@ -771,7 +771,7 @@ export function buildDemo(input: DemoInput): DemoData {
   // ── Huy hiệu: đúng lần đầu làm việc đó ──
   for (const [user_id, m] of firsts) for (const [badge_key, earned_at] of m) data.badges_earned.push({ user_id, badge_key, earned_at });
 
-  // ── Câu hỏi cho lớp (GVCN tạo) và bài cho lớp ──
+  // ── Câu hỏi cho lớp và bài cho lớp ──
   const surveyFor = (classKey: string, respondRate: number, t: number) => {
     const teacher = teacherOf(classKey);
     const id = newId();
@@ -820,7 +820,7 @@ export function buildDemo(input: DemoInput): DemoData {
     topic: "Cảm xúc",
     emoji: "🌬️",
     sort_order: 100,
-    source: "GVCN lớp mẫu 7A",
+    source: "Thầy cô lớp mẫu 7A",
     body: "Hít vào bằng mũi 4 nhịp, giữ hơi 7 nhịp, thở ra bằng miệng 8 nhịp. Làm 3 lần.",
     published: true,
     exercises: [],

@@ -73,13 +73,13 @@ export const DEMO_SECTIONS: DemoSection[] = [
     minutes: 2,
     doThis: [
       "Bấm \"Nói quá cho vui\" trước: AI chạy thật và KHÔNG báo động nhầm.",
-      "Bấm \"Một bạn đang gặp nguy hiểm\": câu trả lời soạn sẵn, tư vấn viên thấy gì, GVCN thấy gì, email.",
+      "Bấm \"Một bạn đang gặp nguy hiểm\": câu trả lời soạn sẵn, cán bộ tư vấn tâm lý thấy gì, GVBM Wellbeing thấy gì, email.",
       "Bấm Mở hộp Cảnh báo để thấy cảnh báo vừa tới.",
     ],
     say: [
       "Em không dùng câu nguy hiểm thật để trình diễn. Bước nhận ra được giả lập; còn mọi bước sau đó là code thật.",
       "Khi khẩn cấp, F-Mood KHÔNG để AI tự trả lời, mà dùng câu soạn sẵn do thầy cô duyệt, kèm số điện thoại hỗ trợ.",
-      "Tư vấn viên đọc được đoạn có vấn đề để xử lý. GVCN chỉ biết là có cảnh báo, không đọc được nội dung. Email cũng không kèm nội dung.",
+      "Cán bộ tư vấn tâm lý đọc được đoạn có vấn đề để xử lý. Thầy cô khác không nhận cảnh báo. Email cũng không kèm nội dung.",
       "Nếu AI mất mạng, app không bao giờ coi là \"ổn\": không chắc thì coi là cần để ý.",
     ],
   },
@@ -90,7 +90,7 @@ export const DEMO_SECTIONS: DemoSection[] = [
     title: "Bí mật được giữ thế nào",
     question: "Bạn khác, hay thầy cô, có đọc được chuyện riêng của em không?",
     minutes: 1.5,
-    doThis: ["Bấm Chạy kiểm tra thật. Đợi bảng hiện toàn dấu ✅.", "Chỉ cột \"GVCN thấy gì\" và các ô bị ẩn vì dưới 5 bạn."],
+    doThis: ["Bấm Chạy kiểm tra thật. Đợi bảng hiện toàn dấu ✅.", "Chỉ phần \"Còn thầy cô thấy gì?\" và các ô bị ẩn vì dưới 5 bạn."],
     say: [
       "Bây giờ máy chủ đăng nhập THẬT bằng bạn Cá Heo, rồi gọi thẳng vào cơ sở dữ liệu, giống một bạn cố tình \"hack\", để đọc và sửa dữ liệu của bạn Mèo Mướp.",
       "Lần nào cũng bị chặn. Không phải do giao diện giấu đi, mà do chính cơ sở dữ liệu từ chối (Row Level Security).",

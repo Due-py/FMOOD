@@ -2,9 +2,8 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { requireStaff, type Profile, type Role } from "@/lib/auth";
-import { raterSlot } from "@/lib/bai-do-server";
 import { getSetting } from "@/lib/settings";
-import { canOpenPage, navFor, normalizeAdminHidden, normalizeGrants, STAFF_PAGES, type Grants, type Viewer } from "@/lib/permissions-shared";
+import { canOpenPage, navFor, normalizeAdminHidden, normalizeGrants, type Grants, type Viewer } from "@/lib/permissions-shared";
 import type { NavGroup } from "@/lib/staff-nav";
 
 // PHÂN QUYỀN THEO TRANG, PHẦN MÁY CHỦ (Bước 11). Phần quyết định nằm ở permissions-shared.ts (có test).
@@ -26,17 +25,10 @@ export const adminHiddenPages = cache(async (): Promise<string[]> => normalizeAd
 
 export type PageAccess = { viewer: Viewer; grants: Grants; canOpen: (href: string) => boolean; nav: NavGroup[] };
 
-/**
- * Quyền của người này trong request hiện tại. Chỉ hỏi bảng test_raters khi cần:
- * khi có trang mở cho Người chấm mà vai trò của người này chưa mở được.
- */
+/** Quyền của người này trong request hiện tại. */
 export const pageAccess = cache(async (profile: Profile): Promise<PageAccess> => {
   const [grants, adminHidden] = await Promise.all([pageGrants(), adminHiddenPages()]);
-  const base: Viewer = { role: profile.role, rater: false };
-  const needsRater =
-    (profile.role === "teacher" || profile.role === "counselor") &&
-    STAFF_PAGES.some((p) => grants[p.href]?.includes("rater") && !canOpenPage(grants, base, p.href));
-  const viewer: Viewer = needsRater ? { ...base, rater: (await raterSlot(profile).catch(() => null)) !== null } : base;
+  const viewer: Viewer = { role: profile.role };
   return { viewer, grants, canOpen: (href) => canOpenPage(grants, viewer, href), nav: navFor(grants, viewer, adminHidden) };
 });
 

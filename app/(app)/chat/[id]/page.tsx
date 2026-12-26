@@ -13,6 +13,8 @@ import { sourceFromParams } from "@/lib/chat-source";
 import { difficultiesOf } from "@/lib/worries";
 import { studentStyle } from "@/lib/assistant";
 import { chatRestToday } from "@/lib/chat-rest-server";
+import { isLimitReply, messagesLeft } from "@/lib/chat-quota";
+import { messagesUsedToday } from "@/lib/chat-quota-server";
 import { parseState } from "@/lib/sel/engine";
 import { selPanel, type SelPanel } from "@/lib/sel/practice-offer";
 import { dayKey, formatDate, formatTime } from "@/lib/dates";
@@ -70,7 +72,8 @@ export default async function ChatPage({ params, searchParams }: PageProps<"/cha
       if (support && !m.is_crisis_response) supportShown = true;
       return {
         id: m.id,
-        dbId: m.id,
+        // câu soạn sẵn lúc hết lượt: không có nút 👍/👎
+        dbId: m.role === "assistant" && isLimitReply(m.content) ? undefined : m.id,
         role: m.role,
         content: m.content,
         crisis: m.is_crisis_response,
@@ -127,7 +130,12 @@ export default async function ChatPage({ params, searchParams }: PageProps<"/cha
 
   // nhân vật và cách trò chuyện học sinh đã chọn (chưa chọn: mặc định admin đặt); câu giới thiệu từng nhân vật
   // mục 4.4: đã trò chuyện bao lâu hôm nay (máy chủ đếm), để nhắc nghỉ ngay khi mở trang
-  const [chatStyle, rest] = await Promise.all([studentStyle(profile.id), chatRestToday(profile.id)]);
+  const [chatStyle, rest, usedToday, daily] = await Promise.all([
+    studentStyle(profile.id),
+    chatRestToday(profile.id),
+    messagesUsedToday(profile.id),
+    getSetting("chat.daily"),
+  ]);
 
   // thẻ Lịch sử của panel phải (trước đây là trang /chat)
   const { data: past } = await (await createClient())
@@ -155,6 +163,7 @@ export default async function ChatPage({ params, searchParams }: PageProps<"/cha
       lesson={lessonRef}
       journalId={journalId}
       restMinutes={rest.remind ? rest.minutes : null}
+      messagesLeft={messagesLeft(usedToday, daily)}
       key={conversationId ?? "new"}
       conversationId={conversationId}
       initialPanel={panel}

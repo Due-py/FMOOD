@@ -38,7 +38,7 @@ export default async function ChallengesPage() {
       {!ready ? (
         <NotReady />
       ) : classes.length === 0 ? (
-        <p className="rounded-3xl bg-surface-2 p-6 text-center text-muted">Thầy cô chưa được gán lớp chủ nhiệm nào.</p>
+        <p className="rounded-3xl bg-surface-2 p-6 text-center text-muted">Thầy cô chưa được gán lớp nào.</p>
       ) : (
         <>
           <ChallengeForm classes={classes.map((c) => ({ id: c.id, name: c.name }))} />

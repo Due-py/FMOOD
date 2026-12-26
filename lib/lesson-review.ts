@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import type { Exercise } from "@/lib/exercises";
 import { EMPTY_LESSON_CASEL, type LessonCasel } from "@/lib/lesson-casel";
 
-// DUYỆT BÀI THƯ VIỆN (trang thầy cô, admin và phòng tham vấn): mỗi bài ghi nguồn, ai duyệt, duyệt ngày nào.
+// DUYỆT BÀI THƯ VIỆN (trang thầy cô, admin và cán bộ tư vấn tâm lý): mỗi bài ghi nguồn, ai duyệt, duyệt ngày nào.
 // Đọc bằng quyền máy chủ (cả bài chưa đăng), trang đã tự chặn vai trò.
 
 export type ReviewLesson = {
@@ -15,7 +15,7 @@ export type ReviewLesson = {
   emoji: string;
   source: string;
   published: boolean;
-  /** bài GVCN soạn cho lớp mình (null = bài chung) */
+  /** bài thầy cô soạn cho lớp mình (null = bài chung) */
   author_name: string | null;
   body: string;
   exercises: Exercise[];

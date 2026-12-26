@@ -41,7 +41,7 @@ export default async function ClassLessonsPage() {
       {!ready ? (
         <NotReady />
       ) : !canWrite ? (
-        <p className="rounded-3xl bg-surface-2 p-6 text-center text-muted">Thầy cô chưa được gán lớp chủ nhiệm nào.</p>
+        <p className="rounded-3xl bg-surface-2 p-6 text-center text-muted">Thầy cô chưa được gán lớp nào.</p>
       ) : items.length === 0 ? (
         <div className="rounded-[var(--radius-card)] bg-butter p-8 text-center">
           <p className="text-3xl" aria-hidden>

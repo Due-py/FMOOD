@@ -26,14 +26,14 @@ const data = build();
 const nowMs = NOW.getTime();
 const DAY = 86_400_000;
 
-test("3 lớp mẫu đúng sĩ số, mã MAU-, mỗi lớp có GVCN mẫu; có 1 tư vấn viên mẫu", () => {
+test("3 lớp mẫu đúng sĩ số, mã MAU-, mỗi lớp có GVBM Wellbeing mẫu; có 1 cán bộ tư vấn tâm lý mẫu", () => {
   assert.deepEqual(
     data.classes.map((c) => [c.name, data.students.filter((s) => s.class_id === c.id).length]),
     DEMO_CLASSES.map((c) => [c.name, c.size]),
   );
   for (const c of data.classes) {
     assert.ok(isDemoCode(c.code) && c.code.length <= 12, c.code);
-    assert.equal(data.staff.find((s) => s.id === c.homeroom_teacher_id)?.role, "teacher");
+    assert.equal(data.staff.find((s) => s.id === c.wellbeing_teacher_id)?.role, "wellbeing");
   }
   assert.equal(data.staff.filter((s) => s.role === "counselor").length, 1);
   assert.equal(new Set(data.students.map((s) => s.nickname)).size, data.students.length, "biệt danh không trùng");

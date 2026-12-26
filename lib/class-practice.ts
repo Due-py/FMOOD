@@ -4,7 +4,7 @@ import { practiceProgress, type ClassPracticeProgress } from "@/lib/class-practi
 import { canSeeClass } from "@/lib/staff";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-// TIẾN ĐỘ BÀI LUYỆN CỦA LỚP cho GVCN và GVBM Wellbeing (Demo 3). Chỉ đọc trạng thái và kỹ năng của phiên luyện,
+// TIẾN ĐỘ BÀI LUYỆN CỦA LỚP cho GVBM Wellbeing và cán bộ tư vấn tâm lý (Demo 3). Chỉ đọc trạng thái và kỹ năng của phiên luyện,
 // không đọc câu trả lời, góp ý hay lời tập nói (cột answers / feedback / roleplay không được chọn).
 
 export async function classPractice(profile: Profile, classId: string): Promise<ClassPracticeProgress | null> {

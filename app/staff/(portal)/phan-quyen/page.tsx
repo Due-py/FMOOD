@@ -32,12 +32,8 @@ export default async function PermissionsPage() {
           đổi được quyền, đặt lại mật khẩu). Di chuột hoặc chạm vào dấu để đọc.
         </li>
         <li>
-          👀 Mở trang <strong>không</strong> mở thêm dữ liệu: GVCN không bao giờ đọc được nội dung tin nhắn, bài luyện hay bài đo, dù được mở
+          👀 Mở trang <strong>không</strong> mở thêm dữ liệu: GVBM Wellbeing không bao giờ đọc được nội dung tin nhắn, bài luyện hay bài đo, dù được mở
           trang nào. Mỗi trang vẫn chỉ hiện lớp của người xem.
-        </li>
-        <li>
-          ✍️ <strong>Người chấm</strong> là GVCN hoặc tư vấn viên được giao chấm ở trang Chấm bài. Họ có thêm trang chấm bài, ngoài các trang
-          của nhóm mình.
         </li>
       </ul>
 

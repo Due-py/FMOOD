@@ -10,10 +10,10 @@ test("lời tự hỏi viết như học sinh nói với thầy cô, theo thứ 
   assert.match(SELF_ASK_LABEL, /tự hỏi/);
 });
 
-test("người nhận 'tự hỏi' không gửi được qua hệ thống (máy chủ chỉ nhận GVCN, phòng tham vấn)", () => {
+test("người nhận 'tự hỏi' không gửi được qua hệ thống (máy chủ chỉ nhận cán bộ tư vấn tâm lý, thầy cô Wellbeing)", () => {
   const parts = { when: "break", difficulty: "câu 3", tried: "", want: "gợi ý", withBuddy: false };
   assert.equal(helpRequestSchema.safeParse({ ...parts, toRole: "subject" }).success, false);
-  assert.equal(helpRequestSchema.safeParse({ ...parts, toRole: "teacher" }).success, true);
+  assert.equal(helpRequestSchema.safeParse({ ...parts, toRole: "counselor" }).success, true);
 });
 
 test("điền sẵn từ bài luyện mở lời nhờ người giúp: chỗ vướng → ý 1, lời nhờ → ý 3, không quá giới hạn mỗi ý", () => {

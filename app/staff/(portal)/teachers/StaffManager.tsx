@@ -17,9 +17,8 @@ import type { StaffRow } from "@/lib/staff";
 import { TempPassword } from "../TempPassword";
 
 const ROLE_OPTIONS: { value: Exclude<Role, "student">; label: string }[] = [
-  { value: "teacher", label: "Giáo viên chủ nhiệm" },
   { value: "wellbeing", label: "GVBM Wellbeing" },
-  { value: "counselor", label: "Phòng tham vấn" },
+  { value: "counselor", label: "Cán bộ tư vấn tâm lý" },
   { value: "admin", label: "Admin" },
 ];
 
@@ -40,7 +39,7 @@ export function NewStaffForm() {
             const res = await createStaff({
               name,
               email: String(fd.get("email") ?? ""),
-              role: String(fd.get("role") ?? "teacher"),
+              role: String(fd.get("role") ?? "wellbeing"),
             });
             if (!res.ok) setError(res.error);
             else {
@@ -61,7 +60,7 @@ export function NewStaffForm() {
         </label>
         <label className="block">
           <span className="mb-1 block text-sm font-semibold">Vai trò</span>
-          <select name="role" defaultValue="teacher" className={input}>
+          <select name="role" defaultValue="wellbeing" className={input}>
             {ROLE_OPTIONS.map((r) => (
               <option key={r.value} value={r.value}>
                 {r.label}
@@ -113,13 +112,16 @@ function StaffItem({ person, isSelf }: { person: StaffRow; isSelf: boolean }) {
           <p className="font-semibold">
             {person.name}
             {isSelf && <span className="ml-2 text-xs font-normal text-muted">(bạn)</span>}
+            {person.role === "teacher" && (
+              <span className="ml-2 rounded-full bg-butter px-2 py-0.5 text-xs font-bold">Vai trò đã bỏ, chọn vai trò khác</span>
+            )}
             {person.locked_at && (
               <span className="ml-2 rounded-full bg-danger-soft px-2 py-0.5 text-xs font-bold text-danger">Đã khóa</span>
             )}
           </p>
           <p className="truncate text-xs text-muted">
             {person.email}
-            {person.classes.length > 0 && ` · chủ nhiệm ${person.classes.join(", ")}`}
+            {person.classes.length > 0 && ` · dạy Wellbeing ${person.classes.join(", ")}`}
           </p>
         </div>
 
@@ -136,12 +138,19 @@ function StaffItem({ person, isSelf }: { person: StaffRow; isSelf: boolean }) {
                 const label = ROLE_OPTIONS.find((r) => r.value === role)?.label ?? role;
                 run(async () => {
                   const res = await updateStaffRole(person.id, role);
-                  if (res.ok) offerUndo(`${person.name} giờ là ${label.toLowerCase()}`, () => restoreStaffRole(person.id, res.undo));
+                  // đổi từ vai trò GVCN đã bỏ thì không có gì để hoàn tác
+                  const undo = res.ok ? res.undo : null;
+                  if (undo) offerUndo(`${person.name} giờ là ${label}`, () => restoreStaffRole(person.id, undo));
                   return res;
                 });
               }}
               className="rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-semibold"
             >
+              {person.role === "teacher" && (
+                <option value="teacher" disabled>
+                  GVCN (ngừng dùng)
+                </option>
+              )}
               {ROLE_OPTIONS.map((r) => (
                 <option key={r.value} value={r.value}>
                   {r.label}
@@ -173,7 +182,7 @@ function StaffItem({ person, isSelf }: { person: StaffRow; isSelf: boolean }) {
               danger
               disabled={pending}
               onClick={() => {
-                if (confirm(`Xóa tài khoản ${person.name}? Các lớp người này chủ nhiệm sẽ thành "chưa gán".`)) {
+                if (confirm(`Xóa tài khoản ${person.name}? Các lớp người này đang dạy sẽ thành "chưa gán".`)) {
                   run(() => deleteStaff(person.id));
                 }
               }}

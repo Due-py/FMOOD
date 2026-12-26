@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { defaultGrants, canOpenPage } from "./permissions-shared";
-import { GUIDE_ROLES, ROLE_STEPS, SHARE_WITH_HOMEROOM, whoSeesWhat } from "./staff-guide";
+import { GUIDE_ROLES, ROLE_STEPS, SHARE_WITH_TEACHERS, whoSeesWhat } from "./staff-guide";
 import { alertForViewer } from "./staff-privacy";
 
-test("bảng Ai thấy gì khớp với hàm chặn: chỉ phòng tham vấn và admin đọc nội dung cảnh báo; GVBM không thấy cảnh báo", () => {
+test("bảng Ai thấy gì khớp với hàm chặn: chỉ cán bộ tư vấn tâm lý và admin đọc nội dung cảnh báo; GVBM không thấy cảnh báo", () => {
   const rows = whoSeesWhat();
   const content = rows.find((r) => r.what.startsWith("Đoạn tin đáng lo"))!;
   const sample = { excerpt: "x", reasons: ["y"], note: "z" };
@@ -23,16 +23,16 @@ test("mọi vai trò thầy cô có hướng dẫn; liên kết trong phần vi�
   const g = defaultGrants();
   for (const role of GUIDE_ROLES) {
     assert.ok(ROLE_STEPS[role].length >= 4, role);
-    assert.ok(canOpenPage(g, { role, rater: false }, "/staff/huong-dan"), `${role} mở được trang hướng dẫn`);
+    assert.ok(canOpenPage(g, { role }, "/staff/huong-dan"), `${role} mở được trang hướng dẫn`);
     for (const s of ROLE_STEPS[role]) {
-      if (s.href && s.href !== "/staff") assert.ok(canOpenPage(g, { role, rater: false }, s.href), `${role}: ${s.href}`);
+      if (s.href && s.href !== "/staff") assert.ok(canOpenPage(g, { role }, s.href), `${role}: ${s.href}`);
     }
   }
 });
 
-test("phần chia sẻ với GVCN không chia sẻ nguyên văn tin nhắn; có số khẩn cấp", () => {
-  assert.ok(SHARE_WITH_HOMEROOM.keep.some((s) => s.includes("Nguyên văn tin nhắn")));
-  assert.ok(!SHARE_WITH_HOMEROOM.share.some((s) => /nguyên văn|tin nhắn/i.test(s)));
-  assert.match(SHARE_WITH_HOMEROOM.exception, /115/);
-  assert.match(SHARE_WITH_HOMEROOM.exception, /111/);
+test("phần chia sẻ với thầy cô ở lớp không chia sẻ nguyên văn tin nhắn; có số khẩn cấp", () => {
+  assert.ok(SHARE_WITH_TEACHERS.keep.some((s) => s.includes("Nguyên văn tin nhắn")));
+  assert.ok(!SHARE_WITH_TEACHERS.share.some((s) => /nguyên văn|tin nhắn/i.test(s)));
+  assert.match(SHARE_WITH_TEACHERS.exception, /115/);
+  assert.match(SHARE_WITH_TEACHERS.exception, /111/);
 });

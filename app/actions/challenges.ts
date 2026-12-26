@@ -11,11 +11,11 @@ import { canSeeClass } from "@/lib/staff";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
-// THỬ THÁCH CỦA LỚP: giáo viên chủ nhiệm (và admin) tạo / kết thúc; học sinh tự tham gia.
+// THỬ THÁCH CỦA LỚP: admin (và nhóm được mở trang) tạo / kết thúc; học sinh tự tham gia.
 
 type Result = { ok: true } | { ok: false; error: string };
 const FAILED = { ok: false as const, error: "Chưa lưu được. Thử lại nhé." };
-const FORBIDDEN = { ok: false as const, error: "Thầy cô chỉ tạo thử thách cho lớp mình chủ nhiệm." };
+const FORBIDDEN = { ok: false as const, error: "Thầy cô chỉ tạo thử thách cho lớp mình phụ trách." };
 const MAX_ACTIVE_HABITS = 8;
 
 function refresh() {

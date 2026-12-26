@@ -3,7 +3,7 @@ import { readSubskill } from "@/lib/sel/legacy";
 import { hideSmall, MIN_GROUP } from "@/lib/staff-privacy";
 
 // TIẾN ĐỘ BÀI LUYỆN CỦA LỚP (Demo 3, góp ý chuyên gia và vai trò GVBM Wellbeing).
-// GVCN và GVBM Wellbeing chỉ thấy số gộp: bao nhiêu bạn đã bắt đầu, đã hoàn thành, đã sửa bài sau góp ý,
+// GVBM Wellbeing và cán bộ tư vấn tâm lý chỉ thấy số gộp: bao nhiêu bạn đã bắt đầu, đã hoàn thành, đã sửa bài sau góp ý,
 // chia theo 5 năng lực CASEL. Không có tên, không có câu trả lời, không có bài của từng bạn.
 // Mọi con số đếm BẠN (không đếm lượt) và nhóm dưới MIN_GROUP bạn thì ẩn, để không đoán ra được ai.
 

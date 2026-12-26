@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { requirePage } from "@/lib/permissions";
 import { surveyWithResults } from "@/lib/admin-data";
-import { ownedSurvey } from "@/lib/class-content";
 import { listClasses, MIN_GROUP } from "@/lib/staff";
 import { shortQuestion, type SurveyQuestion } from "@/lib/surveys";
 import { Section } from "@/components/admin/AdminUI";
@@ -18,25 +17,21 @@ import { classLabel } from "@/lib/class-tools";
 export const metadata: Metadata = { title: "Phiếu khảo sát" };
 
 export default async function SurveyDetailPage({ params }: PageProps<"/staff/surveys/[id]">) {
-  const profile = await requirePage("/staff/surveys", ["admin", "teacher"]);
-  const forTeacher = profile.role === "teacher";
+  const profile = await requirePage("/staff/surveys", ["admin"]);
   const { id } = await params;
   const classes = (await listClasses(profile)).map((c) => ({ id: c.id, name: c.name }));
 
   if (id === "new") {
-    if (forTeacher && classes.length === 0) notFound();
     return (
       <div>
-        <BackLink forTeacher={forTeacher} />
-        <h1 className="mb-6 font-display text-3xl font-extrabold tracking-tight">{forTeacher ? "Câu hỏi mới cho lớp" : "Phiếu khảo sát mới"}</h1>
-        <SurveyBuilder survey={null} classes={classes} forTeacher={forTeacher} />
+        <BackLink />
+        <h1 className="mb-6 font-display text-3xl font-extrabold tracking-tight">Phiếu khảo sát mới</h1>
+        <SurveyBuilder survey={null} classes={classes} />
       </div>
     );
   }
 
   if (!z.uuid().safeParse(id).success) notFound();
-  // giáo viên chỉ mở được phiếu của chính mình
-  if (forTeacher && !(await ownedSurvey(profile, id))) notFound();
   const data = await surveyWithResults(id);
   if (!data) notFound();
   const { survey, responses } = data;
@@ -51,7 +46,7 @@ export default async function SurveyDetailPage({ params }: PageProps<"/staff/sur
 
   return (
     <div className="space-y-6">
-      <BackLink forTeacher={forTeacher} />
+      <BackLink />
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-3xl font-extrabold tracking-tight">{survey.title}</h1>
@@ -66,9 +61,8 @@ export default async function SurveyDetailPage({ params }: PageProps<"/staff/sur
 
       {isTest && (
         <p className="rounded-[var(--radius-card)] bg-butter p-5 text-sm">
-          Đây là <strong>bài đo kỹ năng</strong>. Câu tự trả lời của học sinh không hiện ở đây với bất kỳ ai, kể cả admin: chỉ người chấm
-          đọc, ở trang <Link href="/staff/cham-bai" className="font-semibold underline underline-offset-4">Chấm bài</Link>, đã che tên,
-          lớp, lần và đề. Đề được tạo bằng script <code>scripts/bai-do/tao-phieu.ts</code>, không sửa ở đây.
+          Đây là <strong>bài đo kỹ năng</strong>. Câu tự trả lời của học sinh không hiện ở đây với bất kỳ ai, kể cả admin.
+          Đề được tạo bằng script <code>scripts/bai-do/tao-phieu.ts</code>, không sửa ở đây.
         </p>
       )}
 
@@ -90,17 +84,17 @@ export default async function SurveyDetailPage({ params }: PageProps<"/staff/sur
         </div>
       ) : isTest ? null : (
         <Section title="Sửa phiếu" description="Khi đã có người trả lời, câu hỏi sẽ được khóa để kết quả không bị lệch.">
-          <SurveyBuilder survey={survey} classes={classes} forTeacher={forTeacher} />
+          <SurveyBuilder survey={survey} classes={classes} />
         </Section>
       )}
     </div>
   );
 }
 
-function BackLink({ forTeacher }: { forTeacher: boolean }) {
+function BackLink() {
   return (
     <Link href="/staff/surveys" className={cn(btn.ghost, "-ml-3 mb-2")}>
-      <ArrowLeft size={18} /> {forTeacher ? "Câu hỏi cho lớp" : "Phiếu khảo sát"}
+      <ArrowLeft size={18} /> Phiếu khảo sát
     </Link>
   );
 }
@@ -111,7 +105,7 @@ function QuestionResult({ q, index, answers, hideText = false }: { q: SurveyQues
       {q.type === "scale" && <ScaleResult answers={answers.map(Number)} min={q.minLabel} max={q.maxLabel} />}
       {q.type === "choice" && <ChoiceResult options={q.options} answers={answers.map(String)} />}
       {q.type === "text" && hideText && (
-        <p className="text-sm text-muted">Bài đo: chỉ hiện số bài đã trả lời câu này. Nội dung chỉ người chấm đọc, qua trang Chấm bài.</p>
+        <p className="text-sm text-muted">Bài đo: chỉ hiện số bài đã trả lời câu này. Nội dung không hiện với ai.</p>
       )}
       {q.type === "text" &&
         !hideText &&

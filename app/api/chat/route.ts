@@ -27,6 +27,8 @@ import type { SupportItem } from "@/lib/support-content";
 import { guessTopic } from "@/lib/topic-guess";
 import { dayKey } from "@/lib/dates";
 import { chatRestToday } from "@/lib/chat-rest-server";
+import { isLimitReply, isOverLimit, limitReply, messagesLeft } from "@/lib/chat-quota";
+import { messagesUsedToday } from "@/lib/chat-quota-server";
 import { lessonHelpPrompt, type LessonContext } from "@/lib/ai/lesson-help";
 import { getLesson, readingsForSkills } from "@/lib/lessons";
 import { SKIP_MESSAGE } from "@/lib/chat-loop";
@@ -105,12 +107,14 @@ export async function POST(request: Request) {
 
   // Đếm tin gần đây, kiểm tra cuộc trò chuyện, lớp từ khóa, chủ đề vòng hỗ trợ và lựa chọn trò chuyện của học sinh
   // (nhân vật, độ dài…; đổi lúc nào thì áp dụng từ tin nhắn tiếp theo): chạy cùng lúc
-  const [count, existing, keyword, topics, style] = await Promise.all([
+  const [count, existing, keyword, topics, style, usedToday, daily] = await Promise.all([
     recentMessageCount(admin, profile.id),
     parsed.data.conversationId ? loadConversation(admin, parsed.data.conversationId, profile.id) : null,
     keywordLayer(message),
     contentForProfile(profile, ["topic", "tiny_action"]),
     studentStyle(profile.id),
+    messagesUsedToday(profile.id),
+    getSetting("chat.daily"),
   ]);
   const name = CHARACTERS[style.character].name;
   const loaded = worryId ? await loadWorry(admin, worryId, profile.id, topics) : null;
@@ -124,6 +128,10 @@ export async function POST(request: Request) {
       { status: 429 },
     );
   }
+
+  // Giới hạn số tin mỗi ngày (lib/chat-quota.ts): không từ chối tin ở đây, vì tin nào cũng phải qua kiểm tra an toàn
+  const overLimit = isOverLimit(usedToday, daily);
+  const left = messagesLeft(usedToday + 1, daily);
 
   // Lấy (hoặc tạo) cuộc trò chuyện của chính học sinh này
   let conversationId: string;
@@ -205,7 +213,8 @@ export async function POST(request: Request) {
     // Bộ điều phối SEL chỉ chạy ở lượt học sinh tự viết (không ở lượt bấm nút, không khi đang hỏi bài tập).
     // Khi bật, câu trả lời chờ AI nhận diện lượt (cùng lời gọi kiểm tra an toàn) rồi mới soạn theo bước đã chọn.
     const engine = engineAllowed(keyword.level, turn, Boolean(lesson)) && (await enginePromise);
-    let draft = keyword.level === "urgent" || engine ? null : startReply(input, startGentle);
+    // hết lượt trong ngày: chưa soạn gì cho tới khi biết tin có đáng lo không
+    let draft = keyword.level === "urgent" || engine || (overLimit && !startGentle) ? null : startReply(input, startGentle);
 
     const safety = await safetyPromise;
 
@@ -244,6 +253,31 @@ export async function POST(request: Request) {
 
     // AI phân loại lỗi: mức "đáng lo" (check.ts) nên đi đường đáng lo, không trở về trò chuyện tự do
     const gentle = replyPath({ level: safety.level, afterCrisis, engine, hasSel: Boolean(safety.sel) }) === "dang-lo";
+    // Khung "người lắng nghe" hiện MỘT lần mỗi cuộc trò chuyện mỗi ngày ở lượt đáng lo / căng thẳng nặng (Duy báo 01/11:
+    // khung hiện lại sau mọi lượt, kể cả "Cứ giúp mình gỡ từng bước nhé", vì cả cuộc trò chuyện ở đường đáng lo).
+    // Cảnh báo cho thầy cô vẫn tạo như cũ mỗi lượt đáng lo; lượt khẩn cấp luôn hiện câu soạn sẵn + khung (nhánh ở trên).
+    const offerSupport = async () => {
+      if (!(gentle || safety.stress === "nang") || (await supportShownToday(admin, profile.id, convId))) return;
+      send({ type: "support", teacherNotified: await alerted });
+      void admin
+        .from("support_activity")
+        .insert({ user_id: profile.id, kind: "card_shown", ref: `support:${convId}`, day: dayKey() })
+        .then(({ error }) => error && console.warn("[F-Mood] Ghi khung người lắng nghe lỗi", error.message));
+    };
+    if (left !== null) send({ type: "quota", left });
+
+    // Hết lượt trong ngày và tin bình thường: câu soạn sẵn, không gọi AI soạn trả lời / gợi ý / tóm tắt.
+    // Tin đáng lo (hoặc vừa có lúc nguy hiểm) đi tiếp như thường, không bị giới hạn.
+    if (overLimit && !gentle) {
+      draft?.cancel();
+      const text = limitReply(name, daily.limit);
+      send({ type: "delta", text });
+      await admin.from("messages").insert({ conversation_id: convId, role: "assistant", content: text });
+      await touch(admin, convId);
+      await offerSupport();
+      return;
+    }
+
     // chọn bước SEL (quy tắc xác định); lượt đáng lo vẫn ghi bước (gợi ý người lớn) nhưng không thêm dòng "LƯỢT NÀY"
     const sel: { move: SelMove; state: SelState } | null = engine && safety.sel ? selStep(await selStatePromise, safety.sel, safety.level) : null;
     const selLine = sel && !gentle ? moveInstruction(sel.move, sel.state) : "";
@@ -304,16 +338,7 @@ export async function POST(request: Request) {
     await touch(admin, convId);
     // HAI TRỤC: mức nguy cơ quyết định báo thầy cô và giọng "đáng lo"; mức căng thẳng nặng (không nguy cơ) chỉ hiện thêm
     // khung "người lắng nghe", không báo ai.
-    // Khung "người lắng nghe" hiện MỘT lần mỗi cuộc trò chuyện mỗi ngày ở lượt đáng lo / căng thẳng nặng (Duy báo 01/11:
-    // khung hiện lại sau mọi lượt, kể cả "Cứ giúp mình gỡ từng bước nhé", vì cả cuộc trò chuyện ở đường đáng lo).
-    // Cảnh báo cho thầy cô vẫn tạo như cũ mỗi lượt đáng lo; lượt khẩn cấp luôn hiện câu soạn sẵn + khung (nhánh ở trên).
-    if ((gentle || safety.stress === "nang") && !(await supportShownToday(admin, profile.id, convId))) {
-      send({ type: "support", teacherNotified: await alerted });
-      void admin
-        .from("support_activity")
-        .insert({ user_id: profile.id, kind: "card_shown", ref: `support:${convId}`, day: dayKey() })
-        .then(({ error }) => error && console.warn("[F-Mood] Ghi khung người lắng nghe lỗi", error.message));
-    }
+    await offerSupport();
     // nhắc nghỉ sau 20 phút trong ngày: chỉ là một dòng nhắc, không khóa ô nhắn hay nút "Cần giúp"
     const rest = await restPromise;
     if (rest.remind) send({ type: "rest", minutes: rest.minutes });
@@ -546,7 +571,8 @@ async function loadConversation(admin: Admin, conversationId: string, userId: st
   if (!conv) return null;
   const recent = rows ?? [];
   return {
-    history: recent.reverse().map((r) => ({ role: r.role, content: r.content }) as Turn),
+    // câu soạn sẵn lúc hết lượt không phải lời trò chuyện: không đưa lại cho AI
+    history: recent.reverse().filter((r) => r.role === "user" || !isLimitReply(r.content)).map((r) => ({ role: r.role, content: r.content }) as Turn),
     // trong các tin gần đây trợ lý đã phải dùng câu trả lời soạn sẵn
     afterCrisis: recent.some((r) => r.is_crisis_response),
   };

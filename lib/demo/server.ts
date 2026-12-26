@@ -40,7 +40,7 @@ export type DataScope = {
   demoUsers: ReadonlySet<string>;
   /** dòng của người này có được tính / hiện không */
   userOk: (userId: string | null | undefined) => boolean;
-  /** dòng của lớp này có được tính / hiện không (theo admin / phòng tham vấn) */
+  /** dòng của lớp này có được tính / hiện không (theo admin / cán bộ tư vấn tâm lý) */
   classOk: (classId: string | null | undefined) => boolean;
 };
 
@@ -58,16 +58,15 @@ export const dataScope = cache(async (): Promise<DataScope> => {
   };
 });
 
-/** Phạm vi lớp của một người (giáo viên: lớp mình; admin trình diễn: lớp mẫu; còn lại: mọi lớp trừ lớp mẫu). */
+/** Phạm vi lớp của một người (GVBM Wellbeing: lớp mình dạy; admin trình diễn: lớp mẫu; còn lại: mọi lớp trừ lớp mẫu). */
 export async function classScope(profile: Profile): Promise<ClassScope> {
   const [demo, registry] = await Promise.all([demoOn(), demoRegistry()]);
-  // tư vấn viên mẫu (dùng để cho thấy "ai thấy gì" trong trình diễn) chỉ bao giờ thấy lớp mẫu
-  if (registry?.staffIds.includes(profile.id) && profile.role !== "teacher") return { kind: "only", ids: registry.classIds };
+  // cán bộ tư vấn tâm lý mẫu (dùng để cho thấy "ai thấy gì" trong trình diễn) chỉ bao giờ thấy lớp mẫu
+  if (registry?.staffIds.includes(profile.id) && profile.role === "counselor") return { kind: "only", ids: registry.classIds };
   let own: string[] = [];
-  if (profile.role === "teacher" || profile.role === "wellbeing") {
-    // GVCN: lớp mình chủ nhiệm · GVBM Wellbeing (Demo 3): lớp mình dạy (cột wellbeing_teacher_id, migration 0030)
-    const column = profile.role === "teacher" ? "homeroom_teacher_id" : "wellbeing_teacher_id";
-    const { data } = await createAdminClient().from("classes").select("id").eq(column, profile.id);
+  if (profile.role === "wellbeing") {
+    // lớp mình dạy (cột wellbeing_teacher_id, migration 0030)
+    const { data } = await createAdminClient().from("classes").select("id").eq("wellbeing_teacher_id", profile.id);
     own = (data ?? []).map((c) => c.id as string);
   }
   // demoOn() là của NGƯỜI ĐANG XEM; chỉ áp dụng khi đang hỏi đúng cho chính admin đó
@@ -115,7 +114,7 @@ export async function demoOverview(): Promise<DemoOverview | null> {
   const students = registry.studentIds.length ? registry.studentIds : [NONE];
   const classIds = registry.classIds.length ? registry.classIds : [NONE];
   const [classes, profiles, checkins, worries, alerts, help] = await Promise.all([
-    db.from("classes").select("id, name, code, homeroom:profiles!classes_homeroom_teacher_id_fkey(nickname)").in("id", classIds).order("name"),
+    db.from("classes").select("id, name, code, wellbeing:profiles!classes_wellbeing_teacher_id_fkey(nickname)").in("id", classIds).order("name"),
     db.from("profiles").select("class_id").in("id", students),
     db.from("checkins").select("id", { count: "exact", head: true }).in("user_id", students),
     db.from("worries").select("id", { count: "exact", head: true }).in("user_id", students),
@@ -133,7 +132,7 @@ export async function demoOverview(): Promise<DemoOverview | null> {
       name: c.name as string,
       code: c.code as string,
       students: per.get(c.id as string) ?? 0,
-      teacher: (c.homeroom as unknown as { nickname: string } | null)?.nickname ?? null,
+      teacher: (c.wellbeing as unknown as { nickname: string } | null)?.nickname ?? null,
     })),
     staff: registry.staffIds.length,
     students: registry.studentIds.length,

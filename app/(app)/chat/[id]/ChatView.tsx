@@ -19,6 +19,7 @@ import { HelpButton } from "@/components/HelpButton";
 import { RightPanel } from "@/components/RightPanel";
 import type { ChatLoop } from "@/lib/loop-content";
 import { firstMessageSource, type ConversationSource } from "@/lib/chat-source";
+import { quotaLine } from "@/lib/chat-quota";
 import { restLine } from "@/lib/chat-rest";
 import { DeleteConversationButton } from "../DeleteConversationButton";
 import { CharacterMenu } from "./ChatStyleSheet";
@@ -77,6 +78,7 @@ export function ChatView({
   lesson = null,
   journalId = null,
   restMinutes = null,
+  messagesLeft = null,
   loop = null,
   worry: initialWorry = null,
   source = "other",
@@ -113,6 +115,8 @@ export function ChatView({
   journalId?: string | null;
   /** số phút đã trò chuyện hôm nay khi đã quá mốc nhắc nghỉ (mục 4.4), không thì null */
   restMinutes?: number | null;
+  /** số tin còn lại hôm nay (lib/chat-quota.ts); null khi admin tắt giới hạn */
+  messagesLeft?: number | null;
 }) {
   // đổi ở bảng chọn thì đổi ngay ở đầu trang; tin nhắn tiếp theo máy chủ đọc lựa chọn mới đã lưu
   const [style, setStyle] = useState<ChatStyle>(chatStyle);
@@ -137,6 +141,8 @@ export function ChatView({
   const [draft, setDraft] = useState(initialDraft);
   // nhắc nghỉ (máy chủ đếm phút): học sinh bấm "Để sau" thì không hiện lại trong lần mở trang này
   const [rest, setRest] = useState<number | null>(restMinutes);
+  // số tin còn lại hôm nay: chỉ báo khi còn ít, không khóa ô nhắn (tin đáng lo vẫn phải gửi được)
+  const [left, setLeft] = useState<number | null>(messagesLeft);
   const [restDismissed, setRestDismissed] = useState(false);
   const [sending, setSending] = useState(false);
   // cờ đổi ngay lập tức (không chờ vẽ lại): bấm "Dừng" / gửi tin khi trợ lý còn đang trả lời thì bỏ qua, để không lẫn thứ tự
@@ -285,6 +291,9 @@ export function ChatView({
             case "suggestions":
               patchReply((m) => ({ ...m, suggestions: event.items }));
               break;
+            case "quota":
+              setLeft(event.left);
+              break;
             case "rest":
               setRest(event.minutes);
               break;
@@ -349,6 +358,7 @@ export function ChatView({
   const lastAssistant = [...messages].reverse().find((m) => m.role === "assistant");
   // biết chủ đề thì dùng câu mở đầu theo chủ đề, không thì dùng câu chung thầy cô soạn
   const openers = worry && loop?.starters[worry.topic]?.length ? loop.starters[worry.topic] : starters;
+  const quotaNote = quotaLine(character.name, left);
   const blanks = loop?.fillBlanks ?? [];
 
   /** Đưa câu điền chỗ trống vào ô nhập; chỗ ___ đầu tiên được chọn sẵn (xem selectBlank) để gõ đè. */
@@ -627,6 +637,12 @@ export function ChatView({
 
         {/* ô nhắn bo tròn trắng, viền tím nhạt, nút gửi tròn tím (mẫu); dưới ô là dòng QT01 (AI có thể nói chưa đúng) luôn hiện */}
         <div className="sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-[5] -mx-1 bg-linear-to-b from-bg/0 to-bg to-30% px-1 pb-1 pt-2.5 md:bottom-0 md:pb-4">
+          {/* nằm trong khối dính cùng ô nhắn để trên điện thoại không bị ô nhắn che */}
+          {quotaNote && (
+            <p role="status" className="mb-2 rounded-2xl bg-butter px-4 py-2 text-center text-[13px] leading-snug shadow-soft">
+              {quotaNote}
+            </p>
+          )}
           <form
             onSubmit={(e) => {
               e.preventDefault();

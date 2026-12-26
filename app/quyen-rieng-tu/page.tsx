@@ -22,8 +22,8 @@ const SECTIONS: { title: string; items: string[] }[] = [
     title: "Ai xem được gì",
     items: [
       "Bạn xem được toàn bộ dữ liệu của mình. Bạn bè không xem được gì của bạn.",
-      "Giáo viên chủ nhiệm xem danh sách lớp, số liệu chung của lớp (ẩn khi dưới 5 bạn), lời hẹn bạn gửi riêng cho thầy cô, và biết bạn nào cần được quan tâm khi có cảnh báo, nhưng không đọc được nội dung cảnh báo.",
-      "Phòng tham vấn (và quản trị viên của trường) đọc lời hẹn gửi phòng tham vấn. Khi có dấu hiệu nguy hiểm, phòng tham vấn đọc đúng đoạn đáng lo đó, không đọc các cuộc trò chuyện khác của bạn.",
+      "Thầy cô Wellbeing của lớp xem danh sách lớp, số liệu chung của lớp (ẩn khi dưới 5 bạn) và lời hẹn bạn gửi riêng cho thầy cô Wellbeing; không nhận và không đọc cảnh báo.",
+      "Cán bộ tư vấn tâm lý (và quản trị viên) đọc lời hẹn gửi cán bộ tư vấn tâm lý. Lời hẹn trước đây gửi thầy cô chủ nhiệm nay cũng do cán bộ tư vấn tâm lý đọc và trả lời. Khi có dấu hiệu nguy hiểm, cán bộ tư vấn tâm lý và quản trị viên đọc đúng đoạn đáng lo đó, không đọc các cuộc trò chuyện khác của bạn.",
     ],
   },
   {
@@ -47,6 +47,7 @@ const SECTIONS: { title: string; items: string[] }[] = [
     title: "Xóa dữ liệu",
     items: [
       "Bạn tự xóa được từng cuộc trò chuyện, từng chuyện bận lòng, hoặc cả tài khoản (Tôi → Cài đặt → Xóa tài khoản).",
+      "Khi bạn xóa một cuộc trò chuyện, F-Mood chỉ giữ lại số tin bạn đã gửi trong ngày hôm đó để tính giới hạn mỗi ngày, không giữ nội dung.",
       "Cảnh báo an toàn đã gửi thầy cô được nhà trường giữ lại kể cả khi bạn xóa tài khoản, để còn theo dõi và hỗ trợ bạn.",
       "Với lớp tham gia dùng thử: sau khi đợt thử kết thúc, tài khoản và dữ liệu của lớp được xóa trong vòng 30 ngày (trừ cảnh báo an toàn do nhà trường quản lý), trừ khi nhà trường và phụ huynh đồng ý khác.",
     ],
@@ -62,7 +63,7 @@ export default function PrivacyPage() {
       <p className="mt-3 text-muted">
         F-Mood là công cụ hỗ trợ của nhóm học sinh The Crusaders (lớp 8A1, FSchool Bắc Giang), không phải chuyên gia tâm
         lý. Trang này nói rõ F-Mood làm gì với thông tin của bạn. Có điều gì chưa rõ, bạn hoặc bố mẹ hãy hỏi giáo viên
-        hướng dẫn hoặc phòng tham vấn của trường.
+        hướng dẫn hoặc cán bộ tư vấn tâm lý của trường.
       </p>
 
       <div className="mt-8 space-y-4">

@@ -1,11 +1,12 @@
 import { z } from "zod";
 import type { Role } from "@/lib/auth";
 
-// LỜI NHỜ GIÚP KHÔNG KHẨN: học sinh hẹn nói chuyện với GVCN hoặc phòng tham vấn.
+// LỜI NHỜ GIÚP KHÔNG KHẨN: học sinh hẹn nói chuyện với cán bộ tư vấn tâm lý hoặc thầy cô Wellbeing của lớp.
 // (Khi nguy hiểm, học sinh dùng "Cần giúp ngay" → cảnh báo khẩn, không đi đường này.)
-// Lời nhờ chỉ người được nhờ đọc: gửi GVCN thì chỉ GVCN lớp đó; gửi phòng tham vấn
-// thì tư vấn viên và admin. Admin không đọc lời nhờ gửi riêng GVCN.
-// Demo 3: gửi được cho GVBM Wellbeing của lớp; chỉ GVBM của lớp đó đọc (admin, GVCN, tư vấn viên đều không).
+// Lời nhờ chỉ người được nhờ đọc: gửi cán bộ tư vấn tâm lý thì người đó và admin đọc;
+// gửi GVBM Wellbeing thì chỉ GVBM của lớp đó (admin, cán bộ tư vấn tâm lý đều không).
+// "teacher" là lời nhờ cũ gửi GVCN (vai trò bỏ từ 26/12): không gửi mới được; cán bộ tư vấn tâm lý đọc thay
+// để không lời nhờ nào bị bỏ quên. Admin vẫn không đọc, vì em không gửi cho admin.
 
 export type HelpToRole = "teacher" | "counselor" | "wellbeing";
 export type HelpWhen = "break" | "after_school" | "any";
@@ -115,8 +116,8 @@ export function helpProgress(r: Pick<HelpRequest, "created_at" | "seen_at" | "re
 }
 
 export const TO_LABEL: Record<HelpToRole, string> = {
-  teacher: "Thầy cô chủ nhiệm",
-  counselor: "Phòng tham vấn",
+  teacher: "Thầy cô chủ nhiệm (nay cán bộ tư vấn tâm lý đọc)",
+  counselor: "Cán bộ tư vấn tâm lý",
   wellbeing: "Thầy cô Wellbeing",
 };
 
@@ -135,7 +136,7 @@ export const HELP_STATUS_LABEL: Record<HelpStatus, string> = {
 const part = (label: string) => z.string().trim().max(PART_MAX, `${label}: tối đa ${PART_MAX} ký tự`);
 
 export const helpRequestSchema = z.object({
-  toRole: z.enum(["teacher", "counselor", "wellbeing"]),
+  toRole: z.enum(["counselor", "wellbeing"]),
   when: z.enum(["break", "after_school", "any"]),
   difficulty: part("Mình đang khó chỗ nào").min(2, "Viết ngắn mình đang khó chỗ nào nhé"),
   tried: part("Mình đã thử gì").transform((s) => s || null),
@@ -145,13 +146,13 @@ export const helpRequestSchema = z.object({
 
 export const replySchema = z.string().trim().min(1, "Viết vài chữ trả lời em nhé").max(300, "Tối đa 300 ký tự");
 
-export type InboxScope = { toRole: "teacher" | "wellbeing"; classIds: string[] } | { toRole: "counselor"; classIds: null };
+export type InboxScope = { toRoles: HelpToRole[]; classIds: string[] | null };
 
-/** Hộp lời nhờ của một người. classIds: các lớp GVCN chủ nhiệm (null = không giới hạn). */
+/** Hộp lời nhờ của một người. classIds: các lớp GVBM Wellbeing dạy (null = không giới hạn). */
 export function helpInboxScope(role: Role, classIds: string[] | null): InboxScope | null {
-  if (role === "counselor" || role === "admin") return { toRole: "counselor", classIds: null };
-  if (role === "teacher" && classIds && classIds.length > 0) return { toRole: "teacher", classIds };
-  if (role === "wellbeing" && classIds && classIds.length > 0) return { toRole: "wellbeing", classIds };
+  if (role === "counselor") return { toRoles: ["counselor", "teacher"], classIds: null };
+  if (role === "admin") return { toRoles: ["counselor"], classIds: null };
+  if (role === "wellbeing" && classIds && classIds.length > 0) return { toRoles: ["wellbeing"], classIds };
   return null;
 }
 
@@ -161,13 +162,13 @@ export function canHandleHelpRequest(
   req: { to_role: HelpToRole; class_id: string | null },
 ): boolean {
   const scope = helpInboxScope(role, classIds);
-  if (!scope || scope.toRole !== req.to_role) return false;
+  if (!scope || !scope.toRoles.includes(req.to_role)) return false;
   return scope.classIds === null || (req.class_id !== null && scope.classIds.includes(req.class_id));
 }
 
 /** Câu trả lời mẫu: thầy cô bấm một lần là điền sẵn, sửa lại được. */
 export function replyTemplates(toRole: HelpToRole, when: HelpWhen, withBuddy = false): string[] {
-  const place = toRole === "counselor" ? "ở phòng tham vấn" : "ở lớp";
+  const place = toRole === "wellbeing" ? "ở lớp" : "ở phòng tham vấn";
   const time = when === "after_school" ? "sau giờ học" : "giờ ra chơi";
   return [
     `Thầy cô đã đọc rồi. Mình gặp nhau ${time} ngày mai ${place} nhé em.${withBuddy ? " Em rủ bạn đi cùng nhé." : ""}`,

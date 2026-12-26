@@ -41,7 +41,7 @@ export function Onboarding({ nickname }: { nickname: string }) {
         { emoji: "🗑️", text: "Bạn có thể xóa cuộc trò chuyện hoặc toàn bộ dữ liệu bất cứ lúc nào.", bg: "bg-lilac" },
         {
           emoji: "🛟",
-          text: "Chỉ khi có dấu hiệu nguy hiểm, thầy cô chủ nhiệm và phòng tham vấn mới được báo (kèm họ tên của bạn) để kịp giúp bạn. Khi đó F-Mood sẽ nói rõ cho bạn biết.",
+          text: "Chỉ khi có dấu hiệu nguy hiểm, cán bộ tư vấn tâm lý của trường mới được báo (kèm họ tên của bạn) để kịp giúp bạn. Khi đó F-Mood sẽ nói rõ cho bạn biết.",
           bg: "bg-sky",
         },
       ],

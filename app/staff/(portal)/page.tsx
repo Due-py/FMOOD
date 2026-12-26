@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireStaff, ROLE_LABEL, type Profile } from "@/lib/auth";
 import { aiHealth, kbSummary, recentAudit } from "@/lib/admin-data";
-import { listChallenges } from "@/lib/challenges";
 import { classPulse } from "@/lib/class-pulse";
 import { listClassLessons } from "@/lib/class-content";
 import { currentHour } from "@/lib/dates";
@@ -31,10 +30,9 @@ function formatDateTime(iso: string) {
 /** Việc đang chờ người này, nói bằng một câu thường. */
 async function todosFor(profile: Profile): Promise<Todo[]> {
   const handles = canHandleAlerts(profile.role);
-  const [alerts, help, open, mine] = await Promise.all([
+  const [alerts, help, mine] = await Promise.all([
     countNewAlerts(profile),
     countHelpWaiting(profile),
-    listAlerts(profile, { status: "open", limit: 50 }),
     handles ? listAlerts(profile, { status: "open", mine: true, limit: 50 }) : Promise.resolve([]),
   ]);
   const todos: Todo[] = [];
@@ -46,28 +44,15 @@ async function todosFor(profile: Profile): Promise<Todo[]> {
       todos.push({ href: "/staff/alerts?trang=new", emoji: "🛟", text: `${alerts.total - alerts.urgent} cảnh báo cần để ý chưa ai nhận`, action: "Xem", tone: "bg-peach" });
     if (mine.length > 0)
       todos.push({ href: "/staff/alerts?trang=mine", emoji: "🧾", text: `${mine.length} cảnh báo thầy cô đã nhận, chưa xong`, action: "Tiếp tục", tone: "bg-surface-2" });
-  } else if (open.length > 0) {
-    const waiting = open.filter((a) => a.status === "new").length;
-    todos.push({
-      href: "/staff/alerts",
-      emoji: "🛟",
-      text: `${open.length} bạn trong lớp đang cần được quan tâm · ${waiting ? "phòng tham vấn chưa nhận" : "phòng tham vấn đã nhận"}`,
-      action: "Xem",
-      tone: open.some((a) => a.severity === "urgent") ? "bg-danger-soft" : "bg-peach",
-      urgent: open.some((a) => a.severity === "urgent"),
-    });
   }
 
   if (help > 0)
     todos.push({ href: "/staff/loi-nho", emoji: "🙋", text: `${help} bạn hẹn nói chuyện với thầy cô`, action: "Trả lời", tone: "bg-butter" });
 
-  if (profile.role === "teacher") {
-    const [{ items: challenges }, { items: lessons }] = await Promise.all([listChallenges(profile), listClassLessons(profile)]);
+  if (profile.role === "wellbeing") {
+    const { items: lessons } = await listClassLessons(profile);
     const drafts = lessons.filter((l) => !l.published).length;
     if (drafts > 0) todos.push({ href: "/staff/bai-cho-lop", emoji: "📝", text: `${drafts} bài đang là nháp, lớp chưa thấy`, action: "Mở", tone: "bg-surface-2" });
-    const running = challenges.filter((c) => c.open);
-    if (running.length === 0)
-      todos.push({ href: "/staff/thu-thach", emoji: "🌟", text: "Lớp chưa có thử thách nào. Gợi ý một việc nhỏ cả lớp cùng làm?", action: "Tạo", tone: "bg-mint" });
   }
   return todos;
 }
@@ -75,12 +60,11 @@ async function todosFor(profile: Profile): Promise<Todo[]> {
 export default async function Today() {
   const profile = await requireStaff();
   const isAdmin = profile.role === "admin";
-  const isTeacher = profile.role === "teacher";
   // chỉ nhắc việc ở trang người này được mở (Phân quyền, Bước 11)
   const access = await pageAccess(profile);
   const [allTodos, classes, alerts] = await Promise.all([
     todosFor(profile),
-    (isTeacher || profile.role === "wellbeing") && access.canOpen("/staff/classes") ? listClasses(profile) : Promise.resolve([]),
+    profile.role === "wellbeing" && access.canOpen("/staff/classes") ? listClasses(profile) : Promise.resolve([]),
     canHandleAlerts(profile.role) ? listAlerts(profile, { status: "new", limit: 3 }) : Promise.resolve([]),
   ]);
   const todos = allTodos.filter((t) => access.canOpen(t.href.split("?")[0]));

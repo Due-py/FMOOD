@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { RETIRED_ROLE_LOGIN } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -11,7 +12,7 @@ import { createClient } from "@/lib/supabase/server";
  */
 export async function GET(request: NextRequest) {
   const to = request.nextUrl.searchParams.get("to");
-  const target = to === "/staff/login" ? "/staff/login" : "/";
+  const target = to === "/staff/login" || to === RETIRED_ROLE_LOGIN ? to : "/";
 
   if (isOwnRequest(request)) {
     const supabase = await createClient();

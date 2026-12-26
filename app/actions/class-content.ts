@@ -17,7 +17,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 const FAILED = { ok: false as const, error: "Chưa lưu được. Thử lại nhé." };
-const FORBIDDEN = { ok: false as const, error: "Thầy cô chỉ sửa được bài của mình, cho lớp mình chủ nhiệm." };
+const FORBIDDEN = { ok: false as const, error: "Thầy cô chỉ sửa được bài của mình, cho lớp mình phụ trách." };
 
 const classLessonSchema = z.object({
   classId: z.uuid("Chọn lớp nhận bài"),

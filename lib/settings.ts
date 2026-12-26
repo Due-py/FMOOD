@@ -14,6 +14,7 @@ import {
   type MotivationKey,
   type OptionSettings,
 } from "@/lib/ai/chat-style";
+import { DAILY_LIMIT_DEFAULT, type DailySetting } from "@/lib/chat-quota";
 import { inferAuditKind, type AuditKind } from "@/lib/audit-shared";
 import { defaultGrants, type Grants } from "@/lib/permissions-shared";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -46,6 +47,8 @@ export type SettingsMap = {
   "safety.phrases": { urgent: string[]; concern: string[] };
   "safety.crisis": { message: string; school: Contact; hotlines: Contact[] };
   "chat.starters": { items: string[] };
+  /** giới hạn số tin mỗi ngày của từng học sinh với trợ lý (lib/chat-quota.ts) */
+  "chat.daily": DailySetting;
   "kb.config": { enabled: boolean; matchCount: number; minSimilarity: number };
   /** bộ điều phối SEL trong trò chuyện (lib/sel/engine.ts); tắt thì trò chuyện như trước (chỉ theo lời dặn) */
   "sel.engine": { enabled: boolean };
@@ -106,6 +109,7 @@ export function defaultSetting<K extends SettingKey>(key: K): SettingsMap[K] {
         "Mình không biết gọi tên cảm xúc này",
       ],
     }),
+    "chat.daily": () => ({ enabled: true, limit: DAILY_LIMIT_DEFAULT }),
     "kb.config": () => ({ enabled: true, matchCount: 4, minSimilarity: 0.3 }),
     "sel.engine": () => ({ enabled: true }),
     // không có groups: getSetting ghép mặc định vào bản đã lưu, có groups ở đây thì bảng lưu trước Demo 3 bị coi là đã có cột GVBM (trống hết)

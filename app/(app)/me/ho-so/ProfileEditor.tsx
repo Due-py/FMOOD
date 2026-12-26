@@ -189,7 +189,7 @@ export function ProfileEditor({
         <label className="block">
           <span className="mb-1.5 block text-sm font-semibold">Họ và tên</span>
           <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={60} autoComplete="name" className={input} />
-          <span className="mt-1 block text-xs text-muted">🔒 Chỉ thầy cô chủ nhiệm và phòng tham vấn thấy, để giúp bạn kịp thời khi cần.</span>
+          <span className="mt-1 block text-xs text-muted">🔒 Chỉ thầy cô phụ trách và cán bộ tư vấn tâm lý thấy, để giúp bạn kịp thời khi cần.</span>
         </label>
         <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
           <button type="submit" disabled={savingInfo || (nick.trim() === nickname && name.trim() === fullName)} className={btn.primary}>

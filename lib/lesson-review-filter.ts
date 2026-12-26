@@ -18,7 +18,7 @@ export type LessonFilter = {
   grade: string;
   topic: string;
   source: "" | "co" | "chua";
-  kind: "" | "chung" | "gvcn";
+  kind: "" | "chung" | "lop";
   published: "" | "da" | "chua";
 };
 
@@ -33,7 +33,7 @@ export function filterLessons<T extends FilterableLesson>(items: T[], f: LessonF
     if (f.source === "co" && !l.source.trim()) return false;
     if (f.source === "chua" && l.source.trim()) return false;
     if (f.kind === "chung" && l.author_name) return false;
-    if (f.kind === "gvcn" && !l.author_name) return false;
+    if (f.kind === "lop" && !l.author_name) return false;
     if (f.published === "da" && !l.published) return false;
     if (f.published === "chua" && l.published) return false;
     return true;

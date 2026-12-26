@@ -11,7 +11,7 @@ import { ProofRunner } from "./ProofRunner";
 
 export const metadata: Metadata = { title: "Trình diễn: bí mật được giữ thế nào" };
 
-/** Những gì GVCN mẫu của lớp 7A thấy, lấy bằng ĐÚNG các hàm của trang GVCN (lib/staff.ts, lib/class-pulse.ts). */
+/** Những gì GVBM Wellbeing mẫu của lớp 7A thấy, lấy bằng ĐÚNG các hàm của trang thầy cô (lib/staff.ts, lib/class-pulse.ts). */
 async function teacherLens(teacherId: string) {
   const teacher = await demoProfile(teacherId);
   if (!teacher) return null;
@@ -38,7 +38,6 @@ async function teacherLens(teacherId: string) {
     hiddenTopics: pulse?.worries.hiddenTopics ?? 0,
     shownTopics: pulse?.worries.shown.map((t) => `${t.label} (${t.students} bạn)`) ?? [],
     alerts: alerts.length,
-    alertsHidden: alerts.filter((a) => a.contentHidden).length,
     others: (otherNames ?? []).map((c) => ({
       name: c.name as string,
       canSee: otherAccess[others.indexOf(c.id as string)],
@@ -76,7 +75,7 @@ export default async function SecretPage() {
                 Còn thầy cô thấy gì?
               </h2>
               <p className="text-sm text-muted">
-                Số liệu dưới đây lấy bằng đúng các hàm của trang GVCN, chạy với tài khoản của {lens.teacher} (GVCN {lens.className}).
+                Số liệu dưới đây lấy bằng đúng các hàm của trang thầy cô, chạy với tài khoản của {lens.teacher} (GVBM Wellbeing {lens.className}).
               </p>
               <div className="grid gap-3 md:grid-cols-3">
                 <Lens title="Chỉ số liệu chung của lớp" tone="bg-sky">
@@ -88,14 +87,13 @@ export default async function SecretPage() {
                     Chuyện các bạn hay lo: {lens.shownTopics.length ? lens.shownTopics.join(", ") : "chưa đủ bạn để hiện"}
                     {lens.hiddenTopics > 0 && <> · <strong>ẩn {lens.hiddenTopics} chủ đề</strong> dưới {MIN_GROUP} bạn</>}.
                   </li>
-                  <li>Không có trang nào cho GVCN đọc check-in, tin nhắn hay chuyện của riêng một bạn.</li>
+                  <li>Không có trang nào cho thầy cô đọc check-in, tin nhắn hay chuyện của riêng một bạn.</li>
                 </Lens>
-                <Lens title="Biết bạn nào cần quan tâm, không đọc nội dung" tone="bg-lilac">
+                <Lens title="Cảnh báo chỉ đến đúng người xử lý" tone="bg-lilac">
                   <li>
-                    {lens.alerts} cảnh báo của lớp: <strong>{lens.alertsHidden}/{lens.alerts} đã bị máy chủ bỏ nội dung</strong> trước khi gửi về trình
-                    duyệt của GVCN.
+                    Máy chủ trả về cho GVBM Wellbeing: <strong>{lens.alerts} cảnh báo</strong> của lớp mình dạy (vai trò này không nhận cảnh báo).
                   </li>
-                  <li>Tư vấn viên mới đọc được đoạn có vấn đề, để xử lý.</li>
+                  <li>Cán bộ tư vấn tâm lý mới đọc được đoạn có vấn đề, để xử lý.</li>
                   <li>Email báo thầy cô không bao giờ kèm nội dung.</li>
                 </Lens>
                 <Lens title="Không xem được lớp của đồng nghiệp" tone="bg-peach">

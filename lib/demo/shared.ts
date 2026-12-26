@@ -38,15 +38,15 @@ export type ClassScope = { kind: "only"; ids: string[] } | { kind: "except"; ids
 
 /**
  * Phạm vi lớp của một người:
- *  - giáo viên: chỉ lớp mình chủ nhiệm
+ *  - GVBM Wellbeing: chỉ lớp mình dạy
  *  - admin đang trình diễn: chỉ lớp mẫu
- *  - admin / phòng tham vấn bình thường: mọi lớp TRỪ lớp mẫu (chưa có lớp mẫu thì mọi lớp)
+ *  - admin / cán bộ tư vấn tâm lý bình thường: mọi lớp TRỪ lớp mẫu (chưa có lớp mẫu thì mọi lớp)
  */
 export function classScopeFor(role: Role, opts: { demo: boolean; demoClassIds: string[]; ownClassIds: string[] }): ClassScope {
   if (role === "admin" && opts.demo) return { kind: "only", ids: opts.demoClassIds };
   if (role === "admin" || role === "counselor") return opts.demoClassIds.length ? { kind: "except", ids: opts.demoClassIds } : { kind: "all" };
-  // GVCN mẫu chỉ chủ nhiệm lớp mẫu, GVCN thật không bao giờ chủ nhiệm lớp mẫu. GVBM Wellbeing: chỉ lớp mình dạy.
-  return { kind: "only", ids: role === "teacher" || role === "wellbeing" ? opts.ownClassIds : [] };
+  // GVBM Wellbeing: chỉ lớp mình dạy. Vai trò khác (kể cả tài khoản GVCN cũ): không lớp nào.
+  return { kind: "only", ids: role === "wellbeing" ? opts.ownClassIds : [] };
 }
 
 /** Dòng gắn với lớp này có nằm trong phạm vi không. Dòng không còn lớp (lớp đã xóa) chỉ hiện ở chế độ thường. */

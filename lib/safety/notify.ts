@@ -14,17 +14,17 @@ import { buildAlertEmail } from "./notify-email";
 //   APP_URL             địa chỉ web, ví dụ https://f-mood-mocha.vercel.app (để tạo đường dẫn)
 //   ALERT_EMAIL_DRY_RUN=1  chỉ in email ra log, không gửi (dùng khi thử)
 
-/** Email của thầy cô phụ trách: GVCN của lớp + phòng tham vấn (không ai thì gửi admin). */
+/** Email của người nhận cảnh báo: mọi cán bộ tư vấn tâm lý đang hoạt động (không ai có email thì gửi admin). */
 async function recipients(classId: string | null): Promise<{ emails: string[]; className: string | null }> {
   const admin = createAdminClient();
   const [{ data: cls }, { data: staff }] = await Promise.all([
     classId
-      ? admin.from("classes").select("name, homeroom_teacher_id").eq("id", classId).maybeSingle()
+      ? admin.from("classes").select("name").eq("id", classId).maybeSingle()
       : Promise.resolve({ data: null }),
-    admin.from("profiles").select("id, role, email").in("role", ["counselor", "admin", "teacher"]).is("locked_at", null),
+    admin.from("profiles").select("id, role, email").in("role", ["counselor", "admin"]).is("locked_at", null),
   ]);
   const people = (staff ?? []).filter((s) => s.email);
-  let chosen = people.filter((s) => s.role === "counselor" || (cls && s.id === cls.homeroom_teacher_id));
+  let chosen = people.filter((s) => s.role === "counselor");
   if (chosen.length === 0) chosen = people.filter((s) => s.role === "admin");
   return { emails: [...new Set(chosen.map((s) => s.email as string))], className: cls?.name ?? null };
 }

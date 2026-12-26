@@ -42,11 +42,12 @@ test("phòng tham vấn không bật được trình diễn (cookie bị bỏ qu
   assert.equal(allowsClass(s, "lop-that"), true);
 });
 
-test("giáo viên chỉ thấy lớp mình chủ nhiệm; học sinh không thấy lớp nào", () => {
-  const t = classScopeFor("teacher", { demo: false, demoClassIds: DEMO, ownClassIds: ["lop-cua-co"] });
+test("GVBM Wellbeing chỉ thấy lớp mình dạy; tài khoản GVCN cũ và học sinh không thấy lớp nào", () => {
+  const t = classScopeFor("wellbeing", { demo: false, demoClassIds: DEMO, ownClassIds: ["lop-cua-co"] });
   assert.equal(allowsClass(t, "lop-cua-co"), true);
   assert.equal(allowsClass(t, "lop-dong-nghiep"), false);
   assert.equal(allowsClass(t, null), false);
+  assert.equal(allowsClass(classScopeFor("teacher", { demo: false, demoClassIds: DEMO, ownClassIds: ["lop-cua-co"] }), "lop-cua-co"), false);
   assert.equal(allowsClass(classScopeFor("student", { demo: true, demoClassIds: DEMO, ownClassIds: [] }), "lop-mau-1"), false);
 });
 

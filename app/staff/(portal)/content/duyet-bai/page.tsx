@@ -7,7 +7,7 @@ import { LessonReviewList } from "./LessonReviewList";
 
 export const metadata: Metadata = { title: "Duyệt bài thư viện" };
 
-/** Danh sách bài thư viện đã duyệt / chưa duyệt: nguồn, người duyệt, ngày duyệt (admin và phòng tham vấn). */
+/** Danh sách bài thư viện đã duyệt / chưa duyệt: nguồn, người duyệt, ngày duyệt (admin và cán bộ tư vấn tâm lý). */
 export default async function LessonReviewPage({ searchParams }: PageProps<"/staff/content/duyet-bai">) {
   await requirePage("/staff/content/duyet-bai");
   const { xem } = await searchParams;

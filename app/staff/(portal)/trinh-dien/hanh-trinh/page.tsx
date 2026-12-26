@@ -32,7 +32,7 @@ export default async function JourneyPage({ searchParams }: { searchParams: Prom
           <div className="flex flex-wrap items-center justify-between gap-3">
             <StudentPicker students={students} current={data.student.id} />
             <p className="text-sm text-muted">
-              {data.student.className} · check-in {data.checkinDays}/31 ngày · GVCN {data.teacherName ?? "chưa có"}
+              {data.student.className} · check-in {data.checkinDays}/31 ngày · GVBM Wellbeing {data.teacherName ?? "chưa có"}
             </p>
           </div>
 
@@ -177,22 +177,20 @@ function WhoSees({ data }: { data: JourneyData }) {
       ],
     },
     {
-      title: `GVCN (${data.teacherName ?? "chưa có"}) thấy`,
+      title: `GVBM Wellbeing (${data.teacherName ?? "chưa có"}) thấy`,
       tone: "bg-sky",
       items: [
         "Cảm xúc CHUNG của cả lớp; ngày dưới 5 bạn check-in thì bị ẩn",
-        data.teacherSees.length
-          ? `${data.teacherSees.length} cảnh báo về bạn ấy, ${data.teacherSees.every((a) => a.hidden) ? "KHÔNG kèm nội dung" : "có nội dung"}`
-          : "Không có cảnh báo nào về bạn ấy",
-        `${data.helpToTeacher} lời nhờ gửi cho GVCN`,
+        data.teacherSees.length ? `${data.teacherSees.length} cảnh báo về bạn ấy` : "Không nhận cảnh báo nào, kể cả của lớp mình dạy",
+        `${data.helpToTeacher} lời nhờ gửi cho thầy cô Wellbeing`,
       ],
     },
     {
-      title: `Tư vấn viên (${data.counselorName ?? "mẫu"}) thấy`,
+      title: `Cán bộ tư vấn tâm lý (${data.counselorName ?? "mẫu"}) thấy`,
       tone: "bg-lilac",
       items: [
         data.counselorSees.length ? `${data.counselorSees.length} cảnh báo kèm đúng đoạn có vấn đề (để xử lý)` : "Không có cảnh báo nào về bạn ấy",
-        `${data.helpToCounselor} lời nhờ gửi phòng tham vấn`,
+        `${data.helpToCounselor} lời nhờ gửi cho mình`,
         "Không đọc được các tin nhắn còn lại",
       ],
     },
@@ -210,7 +208,7 @@ function WhoSees({ data }: { data: JourneyData }) {
       <h2 id="who-title" className="font-display text-2xl font-bold tracking-tight">
         Ai thấy gì về {data.student.nickname}?
       </h2>
-      <p className="text-sm text-muted">Số liệu ở cột GVCN và Tư vấn viên lấy bằng đúng hàm của trang GVCN / tư vấn viên, chạy với tài khoản mẫu của họ.</p>
+      <p className="text-sm text-muted">Số liệu ở cột GVBM Wellbeing và Cán bộ tư vấn tâm lý lấy bằng đúng hàm của trang thầy cô, chạy với tài khoản mẫu của họ.</p>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {cols.map((c) => (
           <div key={c.title} className={cn("rounded-[var(--radius-card)] p-4", c.tone)}>

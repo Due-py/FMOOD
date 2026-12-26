@@ -20,20 +20,18 @@ import { HelpProgress } from "./HelpProgress";
 import { btnLink, btnWhite, CardHead, helpCard, helpInput } from "./fun";
 
 /**
- * Không gấp: lời nhờ thầy cô chủ nhiệm hoặc phòng tham vấn (HD05, QT10).
+ * Không gấp: lời nhờ cán bộ tư vấn tâm lý hoặc thầy cô Wellbeing của lớp (HD05, QT10).
  * Viết 3 ý → XEM TRƯỚC đúng những gì thầy cô sẽ đọc → sửa → bấm "Gửi" mới gửi.
  * "Soạn để tự hỏi" (mục 5.1): soạn 3 ý thành lời để tự nói / tự nhắn thầy cô; chỉ sao chép trên máy, KHÔNG gửi,
  * không lưu, và "đã sao chép" không bao giờ được tính là "đã gửi". Gửi rồi thì thấy lời nhờ đang ở đâu.
  * Giao diện vui (mẫu can-giup.html): mỗi bước một đầu thẻ có ô biểu tượng màu; chọn người nhận bằng ô lớn có biểu tượng.
  */
 export function TalkRequest({
-  hasClass,
   hasWellbeing = false,
   prefill,
   waiting,
   selfAsk = false,
 }: {
-  hasClass: boolean;
   /** lớp đã có GVBM Wellbeing trên F-Mood (Demo 3): hiện thêm ô "Thầy cô Wellbeing" */
   hasWellbeing?: boolean;
   /** điền sẵn từ chuyện bận lòng, bài luyện "Mở lời nhờ người giúp" hoặc tên bài học; học sinh sửa được */
@@ -44,7 +42,7 @@ export function TalkRequest({
   selfAsk?: boolean;
 }) {
   // "subject": thầy cô bộ môn, học sinh tự hỏi (không có hộp lời nhờ, không gửi qua hệ thống)
-  const [toRole, setToRole] = useState<HelpToRole | "subject">(selfAsk ? "subject" : hasClass ? "teacher" : "counselor");
+  const [toRole, setToRole] = useState<HelpToRole | "subject">(selfAsk ? "subject" : "counselor");
   const [when, setWhen] = useState<HelpWhen>("break");
   const [parts, setParts] = useState<{ difficulty: string; tried: string; want: string }>({ want: "", ...prefill });
   const [withBuddy, setWithBuddy] = useState(false);
@@ -56,7 +54,7 @@ export function TalkRequest({
   const [pending, start] = useTransition();
 
   const clean: HelpParts = { difficulty: parts.difficulty.trim(), tried: parts.tried.trim() || null, want: parts.want.trim() };
-  const sendTo: HelpToRole = toRole === "subject" ? (hasClass ? "teacher" : "counselor") : toRole;
+  const sendTo: HelpToRole = toRole === "subject" ? "counselor" : toRole;
   const recipient = TO_LABEL[sendTo];
 
   if (sent) {
@@ -226,9 +224,9 @@ export function TalkRequest({
 
       <fieldset>
         <legend className="mb-2 text-sm font-bold">Bạn muốn nhờ</legend>
-        <div className={cn("grid gap-2", hasWellbeing ? "sm:grid-cols-2" : "sm:grid-cols-3")}>
-          {(["teacher", "wellbeing", "counselor", "subject"] as const)
-            .filter((r) => (hasClass || r !== "teacher") && (hasWellbeing || r !== "wellbeing"))
+        <div className={cn("grid gap-2", hasWellbeing ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
+          {(["counselor", "wellbeing", "subject"] as const)
+            .filter((r) => hasWellbeing || r !== "wellbeing")
             .map((r) => (
               <button
                 key={r}
@@ -241,7 +239,7 @@ export function TalkRequest({
                 )}
               >
                 <span aria-hidden className="text-[1.35rem] leading-none">
-                  {r === "teacher" ? "🧑‍🏫" : r === "wellbeing" ? "🌱" : r === "counselor" ? "🫶" : "📚"}
+                  {r === "wellbeing" ? "🌱" : r === "counselor" ? "🫶" : "📚"}
                 </span>
                 {r === "subject" ? SELF_ASK_LABEL : TO_LABEL[r]}
               </button>

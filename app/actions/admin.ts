@@ -1,5 +1,6 @@
 "use server";
 
+import { DAILY_LIMIT_MAX, DAILY_LIMIT_MIN } from "@/lib/chat-quota";
 import { revalidatePath } from "next/cache";
 import { CLEAR_REVIEW } from "@/lib/lesson-review";
 import { z } from "zod";
@@ -15,7 +16,6 @@ import { searchKnowledge, trainDocument, type KnowledgeHit } from "@/lib/kb";
 import { readLessonFiles, readLessonJson } from "@/lib/lessons";
 import { checkMessageDetailed, type SafetyDetail } from "@/lib/safety/check";
 import { activeScenarios, matchScenarios } from "@/lib/scenarios";
-import { canEditOwned, ownedSurvey } from "@/lib/class-content";
 import { audit, defaultSetting, resetSetting, saveSetting, settingVersion, type SettingKey, type SettingSaved, type SettingsMap } from "@/lib/settings";
 import { REPLY_RUN_PREFIX, runReplySuite } from "@/lib/eval/reply-run";
 import { SAFETY_CASE_GROUPS } from "@/lib/eval/safety-cases";
@@ -99,6 +99,14 @@ const SETTING_SCHEMAS: { [K in SettingKey]: z.ZodType<SettingsMap[K]> } = {
     hotlines: z.array(contact).min(1, "Cần ít nhất một số hỗ trợ").max(6),
   }),
   "chat.starters": z.object({ items: z.array(z.string().trim().min(2).max(60)).min(1).max(8) }),
+  "chat.daily": z.object({
+    enabled: z.boolean(),
+    limit: z.coerce
+      .number("Nhập số tin mỗi ngày")
+      .int("Số tin phải là số nguyên")
+      .min(DAILY_LIMIT_MIN, `Ít nhất ${DAILY_LIMIT_MIN} tin mỗi ngày`)
+      .max(DAILY_LIMIT_MAX, `Nhiều nhất ${DAILY_LIMIT_MAX} tin mỗi ngày`),
+  }),
   "kb.config": z.object({
     enabled: z.boolean(),
     matchCount: z.coerce.number().int().min(1).max(8),
@@ -127,6 +135,7 @@ const SETTING_LABEL: Record<SettingKey, string> = {
   "safety.phrases": "Cụm từ nguy hiểm",
   "safety.crisis": "Khẩn cấp",
   "chat.starters": "Câu mở đầu chat",
+  "chat.daily": "Giới hạn số tin mỗi ngày",
   "kb.config": "Cài đặt kho kiến thức",
   "sel.engine": "Bộ điều phối SEL trong trò chuyện",
   "staff.pages": "Phân quyền theo trang",
@@ -146,6 +155,7 @@ const SETTING_PATHS: Record<SettingKey, string> = {
   "safety.phrases": "/staff/safety/risk",
   "safety.crisis": "/staff/safety/emergency",
   "chat.starters": "/staff/content/prompts",
+  "chat.daily": "/staff/may/tro-chuyen",
   "kb.config": "/staff/may/knowledge",
   "sel.engine": "/staff/may/rules",
   "staff.pages": "/staff/phan-quyen",
@@ -566,26 +576,18 @@ const surveySchema = z.object({
 });
 
 /**
- * Admin soạn phiếu cho mọi lớp; giáo viên chủ nhiệm soạn "câu hỏi cho lớp" cho lớp mình
- * và chỉ sửa / mở / xóa phiếu của chính mình.
+ * Chỉ admin soạn phiếu và câu hỏi cho lớp (mọi lớp hoặc từng lớp).
  */
-async function surveyActor(id: string | null, classIds: string[] | null): Promise<Profile | null> {
-  const actor = await requirePage("/staff/surveys", ["admin", "teacher"]);
-  if (actor.role === "admin") return actor;
-  if (id && !(await ownedSurvey(actor, id))) return null;
-  if (classIds !== null && !(await canEditOwned(actor, { author_id: actor.id, class_ids: classIds }))) return null;
-  return actor;
+async function surveyActor(): Promise<Profile> {
+  return requirePage("/staff/surveys", ["admin"]);
 }
-
-const SURVEY_FORBIDDEN = { ok: false as const, error: "Thầy cô chỉ gửi câu hỏi cho lớp mình chủ nhiệm, và sửa phiếu của mình." };
 
 export async function saveSurvey(id: string | null, input: unknown): Promise<Result<{ id: string }>> {
   const demoLock = await blockInDemo();
   if (demoLock) return demoLock;
   const parsed = surveySchema.safeParse(input);
   if (!parsed.success) return zodError(parsed.error);
-  const actor = await surveyActor(id, parsed.data.class_ids ?? []);
-  if (!actor) return SURVEY_FORBIDDEN;
+  const actor = await surveyActor();
   for (const q of parsed.data.questions) {
     if (q.type === "choice" && q.options.length < 2) return { ok: false, error: `Câu "${q.text}" cần ít nhất 2 lựa chọn.` };
   }
@@ -598,8 +600,6 @@ export async function saveSurvey(id: string | null, input: unknown): Promise<Res
     ...parsed.data,
     class_ids: parsed.data.class_ids?.length ? parsed.data.class_ids : null,
     updated_at: new Date().toISOString(),
-    // chỉ ghi người soạn khi giáo viên tạo (phiếu của admin giữ như cũ, chạy được cả khi chưa có 0012)
-    ...(!id && actor.role === "teacher" ? { author_id: actor.id, author_name: actor.nickname } : {}),
   };
   const res = id
     ? await db.from("surveys").update(data).eq("id", id).select("id").single()
@@ -613,8 +613,7 @@ export async function saveSurvey(id: string | null, input: unknown): Promise<Res
 export async function setSurveyStatus(id: string, status: "draft" | "open" | "closed"): Promise<Result> {
   const demoLock = await blockInDemo();
   if (demoLock) return demoLock;
-  const actor = await surveyActor(id, null);
-  if (!actor) return SURVEY_FORBIDDEN;
+  const actor = await surveyActor();
   if (!["draft", "open", "closed"].includes(status)) return FAILED;
   const { error } = await createAdminClient().from("surveys").update({ status }).eq("id", id);
   if (error) return FAILED;
@@ -627,8 +626,7 @@ export async function setSurveyStatus(id: string, status: "draft" | "open" | "cl
 export async function deleteSurvey(id: string): Promise<Result> {
   const demoLock = await blockInDemo();
   if (demoLock) return demoLock;
-  const actor = await surveyActor(id, null);
-  if (!actor) return SURVEY_FORBIDDEN;
+  const actor = await surveyActor();
   const { error } = await createAdminClient().from("surveys").delete().eq("id", id);
   if (error) return FAILED;
   await audit(actor, "Xóa phiếu khảo sát", id);

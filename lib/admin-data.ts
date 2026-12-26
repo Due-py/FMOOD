@@ -16,7 +16,7 @@ import { supportLoopStats, type SupportLoopStats } from "@/lib/support-stats";
 import type { Feeling, Tried } from "@/lib/worries-shared";
 
 // ĐỌC DỮ LIỆU CHO CÁC TRANG ADMIN. Trang gọi các hàm này PHẢI requireStaff(["admin"]) trước
-// (riêng researchMetrics, supportLoopMetrics cho cả phòng tham vấn). Không hàm nào trả về nội dung riêng tư
+// (riêng researchMetrics, supportLoopMetrics cho cả cán bộ tư vấn tâm lý). Không hàm nào trả về nội dung riêng tư
 // của học sinh (check-in, tin nhắn, câu trả lời suy ngẫm) theo từng người.
 // Số liệu toàn trường đi qua dataScope(): đang trình diễn → chỉ tài khoản mẫu; bình thường → bỏ tài khoản mẫu.
 
@@ -151,7 +151,7 @@ export async function surveyWithResults(id: string) {
     surveyKind(id),
   ]);
   if (!survey || !surveyInScope(await dataScope(), (survey as Survey).class_ids)) return null;
-  // Bài đo kỹ năng: KHÔNG trả câu tự trả lời cho ai ở đây (kể cả admin); chỉ người chấm đọc, qua trang Chấm bài, đã che tên
+  // Bài đo kỹ năng: KHÔNG trả câu tự trả lời cho ai ở đây (kể cả admin)
   const textIds = new Set((survey as Survey).questions.filter((q) => q.type === "text").map((q) => q.id));
   const keep = (answers: SurveyAnswers): SurveyAnswers =>
     kind === "test" ? Object.fromEntries(Object.entries(answers ?? {}).filter(([qid]) => !textIds.has(qid))) : answers;

@@ -9,7 +9,7 @@ import { KIND_ORDER, parseItemData, type ContentKind, type ContentStatus } from 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { blockInDemo } from "@/lib/demo/guard";
 
-// DUYỆT NỘI DUNG VÒNG HỖ TRỢ (cô Thúy: admin hoặc phòng tham vấn).
+// DUYỆT NỘI DUNG VÒNG HỖ TRỢ (cô Thúy: admin hoặc cán bộ tư vấn tâm lý).
 // Mỗi hàm tự kiểm tra vai trò, ghi người duyệt và nhật ký thao tác.
 
 type Result = { ok: true } | { ok: false; error: string };

@@ -46,22 +46,22 @@ export default async function MembersPage({ searchParams }: PageProps<"/staff/me
         <StudentsAdmin students={students} classes={classes.map((c) => ({ id: c.id, name: c.name }))} />
       ) : (
         <>
-          <Section title="Thêm tài khoản thầy cô" description="Hệ thống tạo mật khẩu tạm để đưa cho thầy cô. Gán lớp chủ nhiệm ở trang Tình hình lớp.">
+          <Section title="Thêm tài khoản thầy cô" description="Hệ thống tạo mật khẩu tạm để đưa cho thầy cô. Gán lớp cho GVBM Wellbeing ở trang Tình hình lớp.">
             <NewStaffForm />
           </Section>
           <StaffList staff={staff} selfId={profile.id} />
           <dl className="grid gap-3 text-sm sm:grid-cols-3">
             <div className="rounded-3xl bg-butter p-4">
-              <dt className="font-semibold">Giáo viên chủ nhiệm</dt>
-              <dd className="mt-1 text-muted">Tình hình chung của lớp mình (nhóm dưới 5 bạn thì ẩn), biết bạn nào cần quan tâm nhưng không đọc nội dung. Trả lời lời nhờ, soạn bài, câu hỏi và thử thách cho lớp. Đặt lại mật khẩu học sinh lớp mình.</dd>
+              <dt className="font-semibold">GVBM Wellbeing</dt>
+              <dd className="mt-1 text-muted">Cảm xúc chung và tiến độ bài luyện của lớp mình dạy (nhóm dưới 5 bạn thì ẩn), trả lời lời nhờ gửi thầy cô Wellbeing. Không nhận cảnh báo, không đọc nội dung của từng em.</dd>
             </div>
             <div className="rounded-3xl bg-sky p-4">
-              <dt className="font-semibold">Phòng tham vấn</dt>
-              <dd className="mt-1 text-muted">Đọc và xử lý cảnh báo của mọi lớp, trả lời lời nhờ gửi phòng tham vấn, duyệt nội dung Vòng hỗ trợ, xem kết quả nghiên cứu.</dd>
+              <dt className="font-semibold">Cán bộ tư vấn tâm lý</dt>
+              <dd className="mt-1 text-muted">Đọc và xử lý cảnh báo của mọi lớp, trả lời lời nhờ học sinh gửi mình, duyệt nội dung Vòng hỗ trợ, xem kết quả nghiên cứu.</dd>
             </div>
             <div className="rounded-3xl bg-lilac p-4">
               <dt className="font-semibold">Admin</dt>
-              <dd className="mt-1 text-muted">Mọi quyền, cộng dạy trợ lý, nội dung chung cho mọi lớp, khảo sát và tài khoản.</dd>
+              <dd className="mt-1 text-muted">Mọi quyền, cộng dạy trợ lý, nội dung chung cho mọi lớp, khảo sát, câu hỏi và thử thách cho lớp, tài khoản, đặt lại mật khẩu học sinh.</dd>
             </div>
           </dl>
         </>

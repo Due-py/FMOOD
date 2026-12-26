@@ -20,28 +20,25 @@ const TEMPLATE: SurveyQuestion[] = [
 let counter = 0;
 const newId = () => `q${Date.now().toString(36)}${counter++}`;
 
-/** Mẫu cho giáo viên: hỏi nhanh cả lớp trong một phút. */
+/** Mẫu "câu hỏi cho lớp": hỏi nhanh cả lớp trong một phút. */
 const CLASS_TEMPLATE: Omit<SurveyQuestion, "id">[] = [
   { type: "scale", text: "Tuần này em thấy thế nào?", required: true, options: [], minLabel: "Rất mệt", maxLabel: "Rất vui" },
   { type: "choice", text: "Điều gì khiến em bận lòng nhất tuần này?", required: true, options: ["Học tập, thi cử", "Bạn bè", "Gia đình", "Không có gì"], minLabel: "", maxLabel: "" },
   { type: "text", text: "Em muốn thầy cô biết điều gì? (không bắt buộc)", required: false, options: [], minLabel: "", maxLabel: "" },
 ];
 
-/** forTeacher: giáo viên chủ nhiệm chỉ gửi cho lớp mình (không có "Mọi lớp"). */
 export function SurveyBuilder({
   survey,
   classes,
-  forTeacher = false,
 }: {
   survey: Survey | null;
   classes: { id: string; name: string }[];
-  forTeacher?: boolean;
 }) {
   const router = useRouter();
   const [title, setTitle] = useState(survey?.title ?? "");
   const [description, setDescription] = useState(survey?.description ?? "");
   const [questions, setQuestions] = useState<SurveyQuestion[]>(survey?.questions ?? []);
-  const [classIds, setClassIds] = useState<string[]>(survey?.class_ids ?? (forTeacher && classes[0] ? [classes[0].id] : []));
+  const [classIds, setClassIds] = useState<string[]>(survey?.class_ids ?? []);
   const { pending, status, run } = useAction();
 
   const update = (i: number, patch: Partial<SurveyQuestion>) => setQuestions(questions.map((q, j) => (j === i ? { ...q, ...patch } : q)));
@@ -76,11 +73,9 @@ export function SurveyBuilder({
       <div>
         <p className="mb-2 text-sm font-semibold">Gửi cho lớp</p>
         <div className="flex flex-wrap gap-2">
-          {!forTeacher && (
-            <button type="button" aria-pressed={classIds.length === 0} onClick={() => setClassIds([])} className={chip(classIds.length === 0)}>
-              Mọi lớp
-            </button>
-          )}
+          <button type="button" aria-pressed={classIds.length === 0} onClick={() => setClassIds([])} className={chip(classIds.length === 0)}>
+            Mọi lớp
+          </button>
           {classes.map((c) => {
             const on = classIds.includes(c.id);
             return (
@@ -98,10 +93,18 @@ export function SurveyBuilder({
             Chưa có câu hỏi.{" "}
             <button
               type="button"
-              onClick={() => setQuestions((forTeacher ? CLASS_TEMPLATE : TEMPLATE).map((q) => ({ ...q, id: newId() })))}
+              onClick={() => setQuestions(TEMPLATE.map((q) => ({ ...q, id: newId() })))}
               className="font-semibold text-brand-strong underline dark:text-brand"
             >
-              {forTeacher ? "Dùng 3 câu hỏi mẫu" : "Dùng mẫu đánh giá theo đề cương"}
+              Dùng mẫu đánh giá theo đề cương
+            </button>{" "}
+            hoặc{" "}
+            <button
+              type="button"
+              onClick={() => setQuestions(CLASS_TEMPLATE.map((q) => ({ ...q, id: newId() })))}
+              className="font-semibold text-brand-strong underline dark:text-brand"
+            >
+              Dùng 3 câu hỏi nhanh cho lớp
             </button>
           </div>
         )}

@@ -31,7 +31,7 @@ export default async function AlertsPage({ searchParams }: PageProps<"/staff/ale
     status: tab === "mine" ? "open" : (tab ?? undefined),
     mine: tab === "mine",
   });
-  // nhật ký hoạt động: lần mở này có hiện nội dung cảnh báo (tư vấn viên, admin)
+  // nhật ký hoạt động: lần mở này có hiện nội dung cảnh báo (cán bộ tư vấn tâm lý, admin)
   auditAlertView(profile, alerts, studentId ? "/staff/alerts?hoc-sinh" : "/staff/alerts");
 
   return (
@@ -40,7 +40,7 @@ export default async function AlertsPage({ searchParams }: PageProps<"/staff/ale
         <p className="mt-2 max-w-2xl text-sm text-muted">
           {handles
             ? "Bấm “Tôi nhận” để đồng nghiệp biết đã có người lo. Thầy cô chỉ thấy đoạn tin nhắn đáng lo, không đọc được các cuộc trò chuyện khác của học sinh."
-            : "Những bạn trong lớp thầy cô cần được quan tâm. Phòng tham vấn đọc nội dung và xử lý; thầy cô xem ai đã nhận và khi nào xong."}
+            : "Cảnh báo do cán bộ tư vấn tâm lý nhận và xử lý. Vai trò của thầy cô không nhận cảnh báo nên trang này để trống."}
         </p>
       </PageHeader>
 
@@ -87,7 +87,7 @@ export default async function AlertsPage({ searchParams }: PageProps<"/staff/ale
       <aside className="mt-8 rounded-[var(--radius-card)] bg-sky p-5 text-sm leading-relaxed">
         <p className="font-semibold">Khi gặp cảnh báo khẩn cấp</p>
         <p className="mt-1 text-muted">
-          Tìm gặp trực tiếp học sinh càng sớm càng tốt và phối hợp với phòng tham vấn. Nếu em có nguy cơ gặp nguy hiểm ngay,
+          Tìm gặp trực tiếp học sinh càng sớm càng tốt và phối hợp với cán bộ tư vấn tâm lý. Nếu em có nguy cơ gặp nguy hiểm ngay,
           liên hệ gia đình và gọi 115. Tổng đài Bảo vệ trẻ em: 111.
         </p>
       </aside>

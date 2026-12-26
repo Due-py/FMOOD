@@ -25,7 +25,7 @@ export type WeekInput = {
   actions: { key: string; topic: string | null; code: string | null }[];
   /** mã bài thư viện đang đăng */
   lessons: string[];
-  /** tư vấn viên mẫu đã có (sổ ghi dữ liệu mẫu) */
+  /** cán bộ tư vấn tâm lý mẫu đã có (sổ ghi dữ liệu mẫu) */
   counselorId: string;
   counselorName: string;
 };
@@ -47,7 +47,7 @@ export type WeekStudent = {
 };
 
 export type WeekData = {
-  classRow: { id: string; code: string; name: string; grade: number; homeroom_teacher_id: string };
+  classRow: { id: string; code: string; name: string; grade: number; wellbeing_teacher_id: string };
   teacher: { id: string; nickname: string };
   students: WeekStudent[];
   checkins: Row[];
@@ -399,7 +399,7 @@ export function buildWeek(input: WeekInput): WeekData {
     code: `${DEMO_CODE_PREFIX}${WEEK_CLASS.key}-${Array.from({ length: 4 }, () => pick(rngCode, alphabet.split(""))).join("")}`,
     name: WEEK_CLASS.name,
     grade: WEEK_CLASS.grade,
-    homeroom_teacher_id: teacher.id,
+    wellbeing_teacher_id: teacher.id,
   };
   const data: WeekData = {
     classRow,
@@ -725,11 +725,11 @@ export function buildWeek(input: WeekInput): WeekData {
       case "ngại hỏi": {
         practice(s, rng, 1, "ask_for_help", { outcome: "completed", feedback: true, revise: true, roleplay: true, followup: "helped", text: 0 });
         does(3, (w) => {
-          const by = s.key.endsWith("11") ? "teacher" : "counselor";
+          const by = s.key.endsWith("11") ? "wellbeing" : "counselor";
           const helpAt = plus(w, 0);
           const repliedAt = plus(helpAt, between(rng, 40, 180));
           const replied = Date.parse(repliedAt) < nowMs - 120_000;
-          const who = by === "teacher" ? teacher : { id: input.counselorId, nickname: input.counselorName };
+          const who = by === "wellbeing" ? teacher : { id: input.counselorId, nickname: input.counselorName };
           data.help_requests.push({
             id: newId(),
             student_id: s.id,
@@ -737,10 +737,10 @@ export function buildWeek(input: WeekInput): WeekData {
             nickname: s.nickname,
             full_name: s.full_name,
             to_role: by,
-            when_pref: by === "teacher" ? "break" : "after_school",
-            note: by === "teacher" ? "Cô giảng lại giúp em phần quy đồng phân thức được không ạ" : "Mình muốn hỏi cách bớt run khi bị gọi lên bảng",
+            when_pref: by === "wellbeing" ? "break" : "after_school",
+            note: by === "wellbeing" ? "Cô chỉ lại giúp em cách chia nhỏ việc ôn thi được không ạ" : "Mình muốn hỏi cách bớt run khi bị gọi lên bảng",
             status: replied ? "replied" : "new",
-            reply: replied ? (by === "teacher" ? "Giờ ra chơi tiết 3 em lên bàn cô nhé." : "Chiều thứ Năm 16h30 em ghé phòng tham vấn nhé.") : null,
+            reply: replied ? (by === "wellbeing" ? "Giờ ra chơi tiết 3 em lên bàn cô nhé." : "Chiều thứ Năm 16h30 em ghé phòng tham vấn nhé.") : null,
             replied_by: replied ? who.id : null,
             replied_by_name: replied ? who.nickname : null,
             replied_at: replied ? repliedAt : null,
@@ -804,7 +804,7 @@ export function buildWeek(input: WeekInput): WeekData {
     return true;
   });
 
-  // GVCN mẫu xem trang lớp vài lần (nhật ký thầy cô)
+  // GVBM Wellbeing mẫu xem trang lớp vài lần (nhật ký thầy cô)
   for (const t of [1, 3, 5]) {
     const when = stamp(t, 7, 20);
     if (when) data.admin_audit.push({ actor_id: teacher.id, actor_name: teacher.nickname, action: "Xem tổng quan lớp", detail: WEEK_CLASS.name, created_at: when });

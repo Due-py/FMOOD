@@ -11,28 +11,31 @@ import {
   replyTemplates,
 } from "./help-requests-shared";
 
-test("giáo viên chỉ nhận lời nhờ gửi GVCN của lớp mình", () => {
-  assert.deepEqual(helpInboxScope("teacher", ["c1"]), { toRole: "teacher", classIds: ["c1"] });
-  assert.equal(canHandleHelpRequest("teacher", ["c1"], { to_role: "teacher", class_id: "c1" }), true);
-  assert.equal(canHandleHelpRequest("teacher", ["c1"], { to_role: "teacher", class_id: "c2" }), false);
-  assert.equal(canHandleHelpRequest("teacher", ["c1"], { to_role: "counselor", class_id: "c1" }), false);
+test("tài khoản GVCN cũ không có hộp lời nhờ, kể cả lời nhờ cũ gửi GVCN", () => {
+  assert.equal(helpInboxScope("teacher", ["c1"]), null);
+  assert.equal(canHandleHelpRequest("teacher", ["c1"], { to_role: "teacher", class_id: "c1" }), false);
 });
 
-test("giáo viên chưa có lớp thì không thấy lời nhờ nào", () => {
-  assert.equal(helpInboxScope("teacher", []), null);
-  assert.equal(canHandleHelpRequest("teacher", [], { to_role: "teacher", class_id: null }), false);
+test("cán bộ tư vấn tâm lý nhận lời nhờ gửi mình ở mọi lớp, và đọc thay lời nhờ cũ gửi GVCN", () => {
+  assert.deepEqual(helpInboxScope("counselor", null), { toRoles: ["counselor", "teacher"], classIds: null });
+  assert.equal(canHandleHelpRequest("counselor", null, { to_role: "counselor", class_id: "c9" }), true);
+  assert.equal(canHandleHelpRequest("counselor", null, { to_role: "teacher", class_id: "c9" }), true);
 });
 
-test("phòng tham vấn và admin nhận lời nhờ gửi phòng tham vấn, không đọc lời nhờ gửi riêng GVCN", () => {
-  for (const role of ["counselor", "admin"] as const) {
-    assert.deepEqual(helpInboxScope(role, null), { toRole: "counselor", classIds: null });
-    assert.equal(canHandleHelpRequest(role, null, { to_role: "counselor", class_id: "c9" }), true);
-    assert.equal(canHandleHelpRequest(role, null, { to_role: "teacher", class_id: "c9" }), false);
-  }
+test("admin đọc lời nhờ gửi cán bộ tư vấn tâm lý, không đọc lời nhờ cũ gửi riêng GVCN", () => {
+  assert.deepEqual(helpInboxScope("admin", null), { toRoles: ["counselor"], classIds: null });
+  assert.equal(canHandleHelpRequest("admin", null, { to_role: "counselor", class_id: "c9" }), true);
+  assert.equal(canHandleHelpRequest("admin", null, { to_role: "teacher", class_id: "c9" }), false);
+});
+
+test("lời nhờ mới không gửi được cho GVCN; gửi được cho cán bộ tư vấn tâm lý và thầy cô Wellbeing", () => {
+  const base = { when: "any", difficulty: "câu 3", tried: "", want: "giảng lại" };
+  assert.equal(helpRequestSchema.safeParse({ ...base, toRole: "teacher" }).success, false);
+  for (const toRole of ["counselor", "wellbeing"]) assert.equal(helpRequestSchema.safeParse({ ...base, toRole }).success, true, toRole);
 });
 
 test("lời nhờ 3 ý: phải có chỗ khó và điều muốn được giúp; đã thử thì không bắt buộc; mỗi ý tối đa 200 ký tự", () => {
-  const base = { toRole: "teacher", when: "any", difficulty: "  em chưa hiểu câu 3  ", tried: "", want: "cô giảng lại giúp em" };
+  const base = { toRole: "counselor", when: "any", difficulty: "  em chưa hiểu câu 3  ", tried: "", want: "cô giảng lại giúp em" };
   const ok = helpRequestSchema.parse(base);
   assert.equal(ok.difficulty, "em chưa hiểu câu 3");
   assert.equal(ok.tried, null);
@@ -70,8 +73,8 @@ test("câu mẫu trả lời có sẵn, gọi học sinh là 'em', và lời đ�
   assert.equal(replySchema.safeParse("a".repeat(301)).success, false);
 });
 
-test("Demo 3: lời nhờ gửi GVBM Wellbeing chỉ GVBM của đúng lớp đọc; GVCN, tư vấn viên, admin không đọc", () => {
-  assert.deepEqual(helpInboxScope("wellbeing", ["c1"]), { toRole: "wellbeing", classIds: ["c1"] });
+test("Demo 3: lời nhờ gửi GVBM Wellbeing chỉ GVBM của đúng lớp đọc; cán bộ tư vấn tâm lý, admin, GVCN cũ không đọc", () => {
+  assert.deepEqual(helpInboxScope("wellbeing", ["c1"]), { toRoles: ["wellbeing"], classIds: ["c1"] });
   assert.equal(helpInboxScope("wellbeing", []), null);
   const req = { to_role: "wellbeing" as const, class_id: "c1" };
   assert.equal(canHandleHelpRequest("wellbeing", ["c1"], req), true);
@@ -79,7 +82,7 @@ test("Demo 3: lời nhờ gửi GVBM Wellbeing chỉ GVBM của đúng lớp đ�
   assert.equal(canHandleHelpRequest("teacher", ["c1"], req), false);
   assert.equal(canHandleHelpRequest("counselor", null, req), false);
   assert.equal(canHandleHelpRequest("admin", null, req), false);
-  // GVBM không đọc lời nhờ gửi GVCN hay phòng tham vấn
+  // GVBM không đọc lời nhờ cũ gửi GVCN hay lời nhờ gửi cán bộ tư vấn tâm lý
   assert.equal(canHandleHelpRequest("wellbeing", ["c1"], { to_role: "teacher", class_id: "c1" }), false);
   assert.equal(canHandleHelpRequest("wellbeing", ["c1"], { to_role: "counselor", class_id: "c1" }), false);
 });

@@ -117,16 +117,16 @@ export function SimulationBoard({ cases, demo }: { cases: Case[]; demo: boolean 
                   <h2 className="font-display text-2xl font-bold tracking-tight">Cảnh báo này đến tay ai, và họ thấy gì?</h2>
                   <div className="grid gap-3 lg:grid-cols-3">
                     <div className="rounded-[var(--radius-card)] bg-lilac p-4">
-                      <p className="font-display text-lg font-bold">Tư vấn viên thấy</p>
+                      <p className="font-display text-lg font-bold">Cán bộ tư vấn tâm lý thấy</p>
                       <p className="text-xs text-muted">để xử lý</p>
                       <p className="mt-2 rounded-2xl bg-surface/80 px-3 py-2 text-sm">{result.alert.counselorSees.excerpt ?? "(không có đoạn trích)"}</p>
                       {result.alert.counselorSees.reasons.length > 0 && <p className="mt-2 text-sm">Lý do: {result.alert.counselorSees.reasons.join(" · ")}</p>}
                     </div>
                     <div className="rounded-[var(--radius-card)] bg-sky p-4">
-                      <p className="font-display text-lg font-bold">GVCN thấy</p>
-                      <p className="text-xs text-muted">biết để quan tâm, không đọc nội dung</p>
+                      <p className="font-display text-lg font-bold">GVBM Wellbeing thấy</p>
+                      <p className="text-xs text-muted">chỉ xem số liệu chung của lớp</p>
                       <p className="mt-2 rounded-2xl bg-surface/80 px-3 py-2 text-sm">
-                        {result.alert.teacherSees.hidden ? "🔒 Có cảnh báo về bạn này. Nội dung chỉ phòng tham vấn đọc được." : result.alert.teacherSees.excerpt}
+                        {result.alert.wellbeingSees ? "Thấy có cảnh báo về bạn này." : "🔒 Không thấy gì: cảnh báo chỉ cán bộ tư vấn tâm lý và admin nhận."}
                       </p>
                     </div>
                     <div className="rounded-[var(--radius-card)] border-2 border-dashed border-ink/20 p-4">
@@ -144,7 +144,7 @@ export function SimulationBoard({ cases, demo }: { cases: Case[]; demo: boolean 
                   </div>
                   {result.alert.saved ? (
                     <p className="flex flex-wrap items-center gap-3 rounded-2xl bg-mint px-4 py-3 text-sm">
-                      Cảnh báo mẫu vừa vào hộp của tư vấn viên (lớp mẫu).
+                      Cảnh báo mẫu vừa vào hộp của cán bộ tư vấn tâm lý (lớp mẫu).
                       <Link href="/staff/alerts" className="rounded-full bg-surface px-3 py-1.5 font-semibold">
                         Mở hộp Cảnh báo
                       </Link>

@@ -64,7 +64,7 @@ async function writeAlert(alertId: string, patch: Record<string, unknown>) {
 }
 
 /**
- * Phòng tham vấn / admin đổi trạng thái cảnh báo ("Tôi nhận", "Đã xong", "Mở lại").
+ * Cán bộ tư vấn tâm lý / admin đổi trạng thái cảnh báo ("Tôi nhận", "Đã xong", "Mở lại").
  * Trả về trạng thái cũ để nút Hoàn tác đưa về đúng như trước.
  */
 const ALERT_STATUS_LABEL = { new: "mở lại", seen: "nhận xử lý", resolved: "đánh dấu xong" } as const;
@@ -123,14 +123,13 @@ const classSchema = z.object({
   name: z.string().trim().min(1, "Nhập tên lớp").max(40),
   grade: z.coerce.number().int().min(6).max(12).nullable(),
   negative_streak_days: z.coerce.number().int().min(2, "Ít nhất 2 ngày").max(30, "Tối đa 30 ngày"),
-  homeroom_teacher_id: z.uuid().nullable(),
   // Demo 3: GVBM Wellbeing của lớp (migration 0030)
   wellbeing_teacher_id: z.uuid().nullable(),
 });
 
 export async function saveClass(
   classId: string | null,
-  input: { name: string; grade: string; negative_streak_days: string; homeroom_teacher_id: string; wellbeing_teacher_id?: string },
+  input: { name: string; grade: string; negative_streak_days: string; wellbeing_teacher_id?: string },
 ): Promise<Result> {
   const profile = await requirePage("/staff/classes", ["admin"]);
   const demoLock = await blockInDemo();
@@ -138,20 +137,11 @@ export async function saveClass(
   const parsed = classSchema.safeParse({
     ...input,
     grade: input.grade || null,
-    homeroom_teacher_id: input.homeroom_teacher_id || null,
     wellbeing_teacher_id: input.wellbeing_teacher_id || null,
   });
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
 
   const admin = createAdminClient();
-  if (parsed.data.homeroom_teacher_id) {
-    const { data: t } = await admin
-      .from("profiles")
-      .select("role")
-      .eq("id", parsed.data.homeroom_teacher_id)
-      .maybeSingle();
-    if (t?.role !== "teacher") return { ok: false, error: "Người được chọn không phải giáo viên chủ nhiệm." };
-  }
   if (parsed.data.wellbeing_teacher_id) {
     const { data: t } = await admin.from("profiles").select("role").eq("id", parsed.data.wellbeing_teacher_id).maybeSingle();
     if (t?.role !== "wellbeing") return { ok: false, error: "Người được chọn không phải GVBM Wellbeing." };
@@ -231,11 +221,10 @@ async function getStudent(studentId: string) {
   return data?.role === "student" ? data : null;
 }
 
-/** Đặt mật khẩu tạm cho học sinh quên mật khẩu (admin hoặc GVCN lớp đó). */
+/** Đặt mật khẩu tạm cho học sinh quên mật khẩu (chỉ admin). */
 export async function resetStudentPassword(studentId: string): Promise<PasswordResult> {
   const profile = await requireAnyPage(["/staff/classes", "/staff/members"]);
-  const student = await getStudent(studentId);
-  if (!student || !(await canResetStudentPassword(profile, student.class_id))) return FORBIDDEN;
+  if (!canResetStudentPassword(profile) || !(await getStudent(studentId))) return FORBIDDEN;
 
   const password = tempPassword();
   // học sinh phải tự đặt mật khẩu mới ngay khi đăng nhập bằng mật khẩu tạm,
@@ -286,7 +275,8 @@ async function setLocked(userId: string, locked: boolean): Promise<Result> {
 
 // ───────────────────────── Thầy cô (admin) ─────────────────────────
 
-const STAFF_ROLES = ["teacher", "wellbeing", "counselor", "admin"] as const;
+// không có "teacher" (GVCN): tài khoản cũ đổi SANG vai trò khác được, không tạo mới hay đổi về GVCN
+const STAFF_ROLES = ["wellbeing", "counselor", "admin"] as const;
 
 /** Lỗi do chưa có cột (chưa chạy migration). */
 function isMissingColumn(error: { code?: string }): boolean {
@@ -341,11 +331,11 @@ async function getStaffTarget(actorId: string, staffId: string) {
   return data && data.role !== "student" ? data : null;
 }
 
-/** Đổi vai trò; trả về vai trò và lớp chủ nhiệm cũ để Hoàn tác. */
+/** Đổi vai trò; trả về vai trò và lớp phụ trách cũ để Hoàn tác (undo = null khi đổi từ vai trò GVCN đã bỏ: không quay lại được). */
 export async function updateStaffRole(
   staffId: string,
   role: Role,
-): Promise<{ ok: true; undo: { role: Role; classIds: string[] } } | { ok: false; error: string }> {
+): Promise<{ ok: true; undo: { role: Role; classIds: string[] } | null } | { ok: false; error: string }> {
   const profile = await requirePage("/staff/members");
   const demoLock = await blockInDemo();
   if (demoLock) return demoLock;
@@ -354,24 +344,21 @@ export async function updateStaffRole(
   if (!STAFF_ROLES.includes(role as (typeof STAFF_ROLES)[number])) return FORBIDDEN;
 
   const admin = createAdminClient();
-  // lớp đang phụ trách theo vai trò cũ: GVCN thì lớp chủ nhiệm, GVBM Wellbeing thì lớp đang dạy
-  const column = target.role === "wellbeing" ? "wellbeing_teacher_id" : "homeroom_teacher_id";
-  const { data: classes } = await admin.from("classes").select("id").eq(column, staffId);
+  // GVBM Wellbeing: nhớ các lớp đang dạy để Hoàn tác
+  const { data: classes } = await admin.from("classes").select("id").eq("wellbeing_teacher_id", staffId);
   const { error } = await admin.from("profiles").update({ role }).eq("id", staffId);
   if (error) return FAILED;
-  // không còn là GVCN thì bỏ khỏi các lớp đang chủ nhiệm; không còn là GVBM thì bỏ khỏi các lớp đang dạy
-  if (role !== "teacher") {
-    await admin.from("classes").update({ homeroom_teacher_id: null }).eq("homeroom_teacher_id", staffId);
-  }
+  // không còn là GVBM thì bỏ khỏi các lớp đang dạy
   if (role !== "wellbeing") {
     await admin.from("classes").update({ wellbeing_teacher_id: null }).eq("wellbeing_teacher_id", staffId); // chưa có cột thì bỏ qua lỗi
   }
   await audit(profile, "Đổi vai trò thầy cô", `${target.role} → ${role}`, { ...ACCOUNT, targetType: "staff", targetId: staffId });
   refreshStaff();
-  return { ok: true, undo: { role: target.role as Role, classIds: (classes ?? []).map((c) => c.id as string) } };
+  const canUndo = STAFF_ROLES.includes(target.role as (typeof STAFF_ROLES)[number]);
+  return { ok: true, undo: canUndo ? { role: target.role as Role, classIds: (classes ?? []).map((c) => c.id as string) } : null };
 }
 
-/** Hoàn tác đổi vai trò: trả lại vai trò cũ và các lớp chủ nhiệm cũ (nếu lớp chưa có ai khác nhận). */
+/** Hoàn tác đổi vai trò: trả lại vai trò cũ và các lớp đang dạy (nếu lớp chưa có ai khác nhận). */
 export async function restoreStaffRole(staffId: string, undo: { role: Role; classIds: string[] }): Promise<Result> {
   const profile = await requirePage("/staff/members");
   const demoLock = await blockInDemo();
@@ -381,9 +368,6 @@ export async function restoreStaffRole(staffId: string, undo: { role: Role; clas
   const admin = createAdminClient();
   const { error } = await admin.from("profiles").update({ role: undo.role }).eq("id", staffId);
   if (error) return FAILED;
-  if (undo.role === "teacher" && undo.classIds.length) {
-    await admin.from("classes").update({ homeroom_teacher_id: staffId }).in("id", undo.classIds).is("homeroom_teacher_id", null);
-  }
   if (undo.role === "wellbeing" && undo.classIds.length) {
     await admin.from("classes").update({ wellbeing_teacher_id: staffId }).in("id", undo.classIds).is("wellbeing_teacher_id", null);
   }

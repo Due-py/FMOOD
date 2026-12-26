@@ -15,7 +15,7 @@ export function auditLater(actor: { id: string; nickname: string; role?: string 
 
 /**
  * Thầy cô mở một trang có hiện nội dung cảnh báo (đoạn tin nhắn, lý do): ghi một dòng cho lần mở đó,
- * với số cảnh báo đã hiện nội dung. GVCN không thấy nội dung (alertForViewer) nên không ghi.
+ * với số cảnh báo đã hiện nội dung. Vai trò khác không thấy nội dung (alertForViewer) nên không ghi.
  */
 export function auditAlertView(
   viewer: { id: string; nickname: string; role?: string },

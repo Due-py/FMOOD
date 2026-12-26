@@ -2,32 +2,27 @@
 // Kế hoạch Demo 3, Bước 11. Admin chọn mỗi nhóm thành viên được mở những trang nào ở trang thầy cô.
 //  - Admin luôn mở được mọi trang bằng đường dẫn. Cột Admin chỉ ẩn / hiện trang trên thanh bên của admin (adminHidden),
 //    không chặn đường dẫn; trang Phân quyền luôn hiện.
-//  - Mọi ô của ba nhóm còn lại đều do admin tự chọn (không còn ô khóa); trang nhạy cảm chỉ có lời nhắc (cellNote).
-//  - "Người chấm" không phải vai trò: là giáo viên / tư vấn viên được giao chấm bài (bảng test_raters).
-//    Quyền của một người = quyền nhóm theo vai trò + quyền nhóm Người chấm (nếu được giao).
+//  - Mọi ô của các nhóm còn lại đều do admin tự chọn (không còn ô khóa); trang nhạy cảm chỉ có lời nhắc (cellNote).
+//  - Từ 26/12 không còn nhóm GVCN và Người chấm; cột cũ trong bảng đã lưu được bỏ qua.
 //  - Mặc định lấy đúng vai trò ghi trong lib/staff-nav.ts, nên bật tính năng lên không đổi gì.
-//  - Quyền trang KHÔNG mở rộng quyền dữ liệu: GVCN vẫn không đọc được nội dung tin nhắn, bài luyện, bài đo
-//    (lib/staff-privacy.ts, lib/bai-do-server.ts và RLS vẫn chặn theo vai trò, dù được mở trang nào).
+//  - Quyền trang KHÔNG mở rộng quyền dữ liệu: GVBM Wellbeing vẫn không đọc được nội dung tin nhắn, bài luyện, bài đo
+//    (lib/staff-privacy.ts và RLS vẫn chặn theo vai trò, dù được mở trang nào).
 import type { Role } from "@/lib/auth";
 import { NAV_GROUPS, type NavGroup, type NavItem } from "@/lib/staff-nav";
 
 /** Nhóm thành viên có cột trong bảng phân quyền (admin luôn toàn quyền nên không có cột). */
-export const PERM_GROUPS = ["teacher", "wellbeing", "counselor", "rater"] as const;
+export const PERM_GROUPS = ["wellbeing", "counselor"] as const;
 export type PermGroup = (typeof PERM_GROUPS)[number];
 
 export const PERM_GROUP_LABEL: Record<PermGroup, string> = {
-  teacher: "GVCN",
   wellbeing: "GVBM Wellbeing",
-  counselor: "Tư vấn viên",
-  rater: "Người chấm",
+  counselor: "Cán bộ tư vấn tâm lý",
 };
 
 export function isPermGroup(v: unknown): v is PermGroup {
   return typeof v === "string" && (PERM_GROUPS as readonly string[]).includes(v);
 }
 
-/** Trang chấm bài: trang duy nhất nhóm Người chấm được mở. */
-export const GRADING_PAGE = "/staff/cham-bai";
 /** Trang Phân quyền (chỉ admin). */
 export const PERMISSIONS_PAGE = "/staff/phan-quyen";
 
@@ -47,13 +42,13 @@ function buildPages(): StaffPage[] {
   const byHref = new Map<string, StaffPage>();
   for (const g of NAV_GROUPS) {
     for (const item of g.items) {
-      const groups = PERM_GROUPS.filter((p) => (p === "rater" ? item.href === GRADING_PAGE : item.roles.includes(p)));
+      const groups = PERM_GROUPS.filter((p) => item.roles.includes(p));
       const page = byHref.get(item.href);
       if (!page) {
         byHref.set(item.href, { href: item.href, label: item.label, emoji: item.emoji, description: item.description, section: g.title, defaults: groups });
         continue;
       }
-      // cùng một trang, hai tên cho hai vai trò (vd. "Câu hỏi cho lớp" của GVCN, "Phiếu khảo sát" của admin)
+      // cùng một trang có hai tên cho hai vai trò: gộp thành một dòng
       page.label = `${page.label} / ${item.label}`;
       page.defaults = PERM_GROUPS.filter((p) => page.defaults.includes(p) || groups.includes(p));
     }
@@ -102,23 +97,18 @@ const ADMIN_ONLY_NOTE: Record<string, string> = {
 /** Lời nhắc hệ quả của một ô (hiện ở trang Phân quyền); null = không có gì cần lưu ý. Chỉ để đọc, không khóa ô. */
 export function cellNote(href: string, group: PermGroup): string | null {
   if (Object.hasOwn(ADMIN_ONLY_NOTE, href)) return ADMIN_ONLY_NOTE[href];
-  if (group === "rater") {
-    return href === GRADING_PAGE
-      ? "Bỏ ô này thì người được giao chấm không còn mở được trang chấm bài"
-      : "Người chấm mở thêm trang này, ngoài trang chấm bài";
-  }
-  if (href === GRADING_PAGE) return "Trang chấm bài: chỉ người được giao chấm mới thấy bài đo";
-  if (href === "/staff/alerts" && group === "counselor") return "Bỏ ô này thì có thể không còn tư vấn viên nào nhận và xử lý cảnh báo";
-  if (href === "/staff/surveys" && group === "counselor") return "Trang này hiện chỉ có dạng cho GVCN (lớp mình) và admin (mọi phiếu), tư vấn viên mở sẽ bị đưa về trang Hôm nay";
+  if (href === "/staff/alerts" && group === "counselor") return "Bỏ ô này thì có thể không còn cán bộ tư vấn tâm lý nào nhận và xử lý cảnh báo";
+  if (href === "/staff/alerts" && group === "wellbeing") return "GVBM Wellbeing không nhận cảnh báo, mở trang này cũng không thấy cảnh báo nào";
+  if (href === "/staff/surveys") return "Trang này hiện chỉ dành cho admin, nhóm khác mở sẽ bị đưa về trang Hôm nay";
   return null;
 }
 
 /** Các cột có trong bảng phân quyền trước Demo 3 (bảng đã lưu không ghi danh sách cột). */
-export const LEGACY_PERM_GROUPS: readonly PermGroup[] = ["teacher", "counselor", "rater"];
+export const LEGACY_PERM_GROUPS: readonly PermGroup[] = ["counselor"];
 
 /**
  * Bảng quyền đọc từ cài đặt → bảng quyền dùng được: đủ mọi trang (trang mới thêm vào mã lấy mặc định)
- * và bỏ trang / nhóm lạ.
+ * và bỏ trang / nhóm lạ (kể cả cột GVCN, Người chấm của bảng lưu trước 26/12).
  * savedGroups: các cột có lúc admin lưu bảng. Cột thêm sau đó (vd. GVBM Wellbeing, Demo 3) lấy quyền mặc định,
  * để bảng đã lưu từ trước không vô tình khóa hết trang của nhóm mới; admin lưu lại thì dùng đúng lựa chọn của admin.
  */
@@ -135,19 +125,12 @@ export function normalizeGrants(stored: unknown, savedGroups: readonly unknown[]
 
 // ───────── Kiểm tra quyền ─────────
 
-/** Người đang xem: vai trò và có được giao chấm bài không. */
-export type Viewer = { role: Role; rater: boolean };
+/** Người đang xem. */
+export type Viewer = { role: Role };
 
-/** Các nhóm (cột) mà người này thuộc về. Admin, học sinh: không thuộc cột nào. */
+/** Các nhóm (cột) mà người này thuộc về. Admin, học sinh, tài khoản GVCN cũ: không thuộc cột nào. */
 export function viewerGroups(viewer: Viewer): PermGroup[] {
-  const groups: PermGroup[] = [];
-  if (viewer.role === "teacher" || viewer.role === "counselor") {
-    groups.push(viewer.role);
-    if (viewer.rater) groups.push("rater");
-  }
-  // GVBM Wellbeing không được giao chấm bài (bảng test_raters chỉ có GVCN, tư vấn viên)
-  if (viewer.role === "wellbeing") groups.push("wellbeing");
-  return groups;
+  return isPermGroup(viewer.role) ? [viewer.role] : [];
 }
 
 /**
@@ -163,7 +146,7 @@ export function canOpenPage(grants: Grants, viewer: Viewer, href: string): boole
 
 /**
  * Kiểm tra chung cho trang và thao tác: mở được ít nhất một trong các trang, và (nếu có) vai trò nằm trong "sàn".
- * Sàn giữ kiểm tra vai trò cũ ở những thao tác mà bỏ đi sẽ mở rộng quyền dữ liệu (vd. chỉ người chấm mới chấm bài).
+ * Sàn giữ kiểm tra vai trò cũ ở những thao tác mà bỏ đi sẽ mở rộng quyền dữ liệu.
  */
 export function allowsPage(grants: Grants, viewer: Viewer, hrefs: string[], floor?: readonly Role[]): boolean {
   if (floor && !floor.includes(viewer.role)) return false;
@@ -191,7 +174,7 @@ export function setAdminHidden(hidden: readonly string[], href: string, hide: bo
 }
 
 /**
- * Thanh bên của người này: chỉ trang được mở. Một trang có hai tên (vd. /staff/surveys)
+ * Thanh bên của người này: chỉ trang được mở. Một trang có hai tên
  * thì hiện tên của vai trò mình, không có thì tên đầu tiên.
  * adminHidden: trang admin tự ẩn khỏi thanh bên của mình. Chỉ ảnh hưởng thanh bên; admin vẫn mở được bằng đường dẫn.
  */

@@ -92,7 +92,7 @@ export default async function HelpPage({ searchParams }: PageProps<"/giup-do">) 
           <p className="inline-flex items-center gap-1.5 rounded-full bg-c1 px-3 py-1 text-xs font-extrabold tracking-wide text-c1-ink">
             <span aria-hidden>🌿</span> KHÔNG GẤP
           </p>
-          <TalkRequest hasClass={Boolean(profile.class_id)} hasWellbeing={hasWellbeing} prefill={prefill} waiting={waiting} selfAsk={selfAsk === "1"} />
+          <TalkRequest hasWellbeing={hasWellbeing} prefill={prefill} waiting={waiting} selfAsk={selfAsk === "1"} />
         </div>
       </div>
     </div>

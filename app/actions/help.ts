@@ -14,8 +14,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 const EXCERPT_PREFIX = "Học sinh bấm “Cần giúp ngay”";
 
 /**
- * Học sinh bấm "Báo thầy cô" ở trang Cần giúp ngay: tạo cảnh báo KHẨN cho GVCN và
- * phòng tham vấn (kèm email, không có nội dung lời nhắn). Bấm lại trong 30 phút thì không gửi trùng.
+ * Học sinh bấm "Báo thầy cô" ở trang Cần giúp ngay: tạo cảnh báo KHẨN cho
+ * cán bộ tư vấn tâm lý (kèm email, không có nội dung lời nhắn). Bấm lại trong 30 phút thì không gửi trùng.
  */
 export async function requestHelpNow(
   note: string,
@@ -53,7 +53,7 @@ export async function requestHelpNow(
 type AskResult = { ok: true; already: boolean; urgent: boolean } | { ok: false; error: string };
 
 /**
- * Học sinh gửi lời nhờ (HD05, QT10) cho GVCN hoặc phòng tham vấn (không khẩn), SAU khi đã xem trước và bấm "Gửi".
+ * Học sinh gửi lời nhờ (HD05, QT10) cho cán bộ tư vấn tâm lý hoặc thầy cô Wellbeing (không khẩn), SAU khi đã xem trước và bấm "Gửi".
  * Chỉ gửi đúng 3 ý học sinh viết (không gửi kèm cuộc trò chuyện với trợ lý). Ba ý vẫn được quét câu nguy hiểm:
  * có dấu hiệu thì tạo cảnh báo như ở trò chuyện. Đã có lời nhờ đang chờ gửi cùng người thì không tạo trùng.
  */
@@ -70,9 +70,8 @@ export async function askToTalk(input: {
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Chưa gửi được." };
   const { toRole, when, difficulty, tried, want, withBuddy } = parsed.data;
   const note = composeNote({ difficulty, tried, want });
-  if (toRole === "teacher" && !profile.class_id) return { ok: false, error: "Bạn chưa vào lớp nào nên chưa có thầy cô chủ nhiệm. Chọn phòng tham vấn nhé." };
   if (toRole === "wellbeing" && !(await classHasWellbeingTeacher(profile.class_id))) {
-    return { ok: false, error: "Lớp bạn chưa có thầy cô Wellbeing trên F-Mood. Chọn thầy cô chủ nhiệm hoặc phòng tham vấn nhé." };
+    return { ok: false, error: "Lớp bạn chưa có thầy cô Wellbeing trên F-Mood. Chọn cán bộ tư vấn tâm lý nhé." };
   }
 
   const admin = createAdminClient();

@@ -10,8 +10,8 @@ import { allowsClass } from "@/lib/demo/shared";
 // LỚP TRUY CẬP DỮ LIỆU CHO THẦY CÔ / ADMIN
 // Trang thầy cô đọc dữ liệu bằng quyền quản trị (bỏ qua RLS), nên MỌI hàm ở đây
 // phải tự giới hạn theo vai trò:
-//  - admin, phòng tham vấn: tất cả các lớp
-//  - giáo viên chủ nhiệm: chỉ lớp mình chủ nhiệm
+//  - admin, cán bộ tư vấn tâm lý: tất cả các lớp
+//  - GVBM Wellbeing: chỉ lớp mình dạy
 //  - lớp mẫu (chế độ trình diễn) chỉ hiện khi admin bật trình diễn; khi đó lớp thật bị ẩn (lib/demo/server.ts)
 // Không hàm nào trả về check-in, trò chuyện hay thói quen của từng học sinh.
 
@@ -28,12 +28,9 @@ export async function canSeeClass(profile: Profile, classId: string): Promise<bo
   return allowsClass(await classScope(profile), classId);
 }
 
-/** Đặt lại mật khẩu học sinh: admin, hoặc GVCN của lớp học sinh đó. */
-export async function canResetStudentPassword(profile: Profile, studentClassId: string | null) {
-  if (profile.role === "admin") return true;
-  if (profile.role !== "teacher" || !studentClassId) return false;
-  const ids = await visibleClassIds(profile);
-  return ids?.includes(studentClassId) ?? false;
+/** Đặt lại mật khẩu học sinh: chỉ admin. */
+export function canResetStudentPassword(profile: Profile): boolean {
+  return profile.role === "admin";
 }
 
 // ───────────────────────── Lớp ─────────────────────────
@@ -44,7 +41,6 @@ export type ClassSummary = {
   code: string;
   grade: number | null;
   negative_streak_days: number;
-  homeroom: { id: string; name: string } | null;
   /** GVBM Wellbeing của lớp (Demo 3, migration 0030) */
   wellbeing: { id: string; name: string } | null;
   studentCount: number;
@@ -58,7 +54,7 @@ export async function listClasses(profile: Profile): Promise<ClassSummary[]> {
 
   const query = admin
     .from("classes")
-    .select("id, name, code, grade, negative_streak_days, homeroom:profiles!classes_homeroom_teacher_id_fkey(id, nickname)")
+    .select("id, name, code, grade, negative_streak_days")
     .order("name");
   const { data: classes } = await inClassScope(query, scope, "id");
   if (!classes?.length) return [];
@@ -80,14 +76,12 @@ export async function listClasses(profile: Profile): Promise<ClassSummary[]> {
   const alertCount = tally(alerts);
 
   return classes.map((c) => {
-    const h = c.homeroom as unknown as { id: string; nickname: string } | null;
     return {
       id: c.id,
       name: c.name,
       code: c.code,
       grade: c.grade,
       negative_streak_days: c.negative_streak_days,
-      homeroom: h ? { id: h.id, name: h.nickname } : null,
       wellbeing: wellbeing.get(c.id) ?? null,
       studentCount: studentCount.get(c.id) ?? 0,
       openAlerts: alertCount.get(c.id) ?? 0,
@@ -240,9 +234,9 @@ export type AlertRow = {
   handled_by_name: string | null;
   handled_at: string | null;
   created_at: string;
-  /** giáo viên chủ nhiệm: máy chủ đã bỏ nội dung, lý do và ghi chú */
+  /** người không được đọc: máy chủ đã bỏ nội dung, lý do và ghi chú */
   contentHidden: boolean;
-  /** số cảnh báo khác của cùng học sinh (chỉ phòng tham vấn / admin thấy) */
+  /** số cảnh báo khác của cùng học sinh (chỉ cán bộ tư vấn tâm lý / admin thấy) */
   otherAlerts: number;
 };
 
@@ -314,7 +308,7 @@ export async function canSeeAlert(profile: Profile, alertId: string): Promise<bo
   if (!canSeeAlerts(profile.role)) return false;
   const { data } = await createAdminClient().from("alerts").select("class_id").eq("id", alertId).maybeSingle();
   if (!data) return false;
-  // cảnh báo không còn gắn lớp (lớp đã bị xóa) chỉ admin / phòng tham vấn thấy, và không thấy lúc đang trình diễn
+  // cảnh báo không còn gắn lớp (lớp đã bị xóa) chỉ admin / cán bộ tư vấn tâm lý thấy, và không thấy lúc đang trình diễn
   return allowsClass(await classScope(profile), data.class_id);
 }
 
@@ -349,16 +343,16 @@ export async function listStaff(): Promise<StaffRow[]> {
     role: s.role,
     locked_at: s.locked_at,
     created_at: s.created_at,
-    classes: classes.filter((c) => c.homeroom_teacher_id === s.id || c.wellbeing_teacher_id === s.id).map((c) => c.name),
+    classes: classes.filter((c) => c.wellbeing_teacher_id === s.id).map((c) => c.name),
   }));
 }
 
-type ClassLink = { name: string; homeroom_teacher_id: string | null; wellbeing_teacher_id: string | null };
+type ClassLink = { name: string; wellbeing_teacher_id: string | null };
 
-/** Lớp kèm GVCN và GVBM Wellbeing. Chưa chạy migration 0030 (chưa có cột wellbeing_teacher_id) thì coi như chưa gán GVBM. */
+/** Lớp kèm GVBM Wellbeing. Chưa chạy migration 0030 (chưa có cột wellbeing_teacher_id) thì coi như chưa gán GVBM. */
 async function wellbeingAwareClasses(admin: ReturnType<typeof createAdminClient>): Promise<ClassLink[]> {
-  const { data, error } = await admin.from("classes").select("name, homeroom_teacher_id, wellbeing_teacher_id");
+  const { data, error } = await admin.from("classes").select("name, wellbeing_teacher_id");
   if (!error) return (data ?? []) as ClassLink[];
-  const { data: old } = await admin.from("classes").select("name, homeroom_teacher_id");
+  const { data: old } = await admin.from("classes").select("name");
   return ((old ?? []) as Omit<ClassLink, "wellbeing_teacher_id">[]).map((c) => ({ ...c, wellbeing_teacher_id: null }));
 }

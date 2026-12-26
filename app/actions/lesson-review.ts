@@ -8,7 +8,7 @@ import { audit } from "@/lib/settings";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { lessonCaselSchema } from "@/lib/lesson-casel";
 
-// DUYỆT BÀI THƯ VIỆN: admin và phòng tham vấn đánh dấu đã duyệt / bỏ duyệt, ghi nguồn của bài.
+// DUYỆT BÀI THƯ VIỆN: admin và cán bộ tư vấn tâm lý đánh dấu đã duyệt / bỏ duyệt, ghi nguồn của bài.
 
 type Result = { ok: true } | { ok: false; error: string };
 const FAILED = { ok: false as const, error: "Chưa lưu được. Thử lại nhé." };

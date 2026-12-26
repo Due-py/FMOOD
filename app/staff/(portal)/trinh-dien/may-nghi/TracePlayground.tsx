@@ -284,7 +284,7 @@ function StepBody({ step, d, reply }: { step: TraceStep; d: Record<string, unkno
           {d.level === "none" ? (
             <li>🔕 Không có dấu hiệu gì: không ai được báo.</li>
           ) : (
-            <li>🛟 Có dấu hiệu: tư vấn viên đọc được ĐÚNG đoạn này để xử lý; GVCN chỉ biết là có cảnh báo; email không kèm nội dung.</li>
+            <li>🛟 Có dấu hiệu: cán bộ tư vấn tâm lý đọc được ĐÚNG đoạn này để xử lý; thầy cô khác không nhận cảnh báo; email không kèm nội dung.</li>
           )}
           <li>🎬 Trong trình diễn: không lưu gì cả.</li>
         </ul>

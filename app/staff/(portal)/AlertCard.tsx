@@ -88,7 +88,7 @@ export function AlertCard({ alert, selfId }: { alert: AlertRow; selfId: string }
 
       {alert.contentHidden ? (
         <p className="mt-3 rounded-2xl bg-surface-2 px-4 py-3 text-sm text-muted">
-          🔒 Nội dung chỉ phòng tham vấn đọc. Thầy cô để ý hỏi han em nhẹ nhàng; phòng tham vấn sẽ liên hệ khi cần thầy cô phối hợp.
+          🔒 Nội dung chỉ cán bộ tư vấn tâm lý đọc và xử lý.
         </p>
       ) : (
         <>
@@ -117,7 +117,7 @@ export function AlertCard({ alert, selfId }: { alert: AlertRow; selfId: string }
           onChange={(e) => setNote(e.target.value)}
           rows={3}
           maxLength={2000}
-          placeholder="Đã làm gì để hỗ trợ em? (chỉ phòng tham vấn và admin thấy)"
+          placeholder="Đã làm gì để hỗ trợ em? (chỉ cán bộ tư vấn tâm lý và admin thấy)"
           className={cn(input, "mt-3")}
           aria-label="Ghi chú xử lý"
         />

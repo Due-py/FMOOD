@@ -20,7 +20,7 @@ import {
 import { audit, resetSetting, saveSetting } from "@/lib/settings";
 
 // TRANG PHÂN QUYỀN (chỉ admin, Bước 11). Mỗi lần đổi một ô là một dòng nhật ký (loại "Phân quyền").
-// Không còn ô khóa: admin chọn tự do cho GVCN, GVBM Wellbeing, Tư vấn viên, Người chấm (setCell chỉ trả null khi trang / nhóm lạ).
+// Không còn ô khóa: admin chọn tự do cho GVBM Wellbeing, Cán bộ tư vấn tâm lý (setCell chỉ trả null khi trang / nhóm lạ).
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 const FAILED = { ok: false as const, error: "Chưa lưu được. Thử lại nhé." };

@@ -34,7 +34,7 @@ test("lọc theo lớp (kể cả bài không gắn lớp), chủ đề, nguồn
   assert.equal(filterLessons(items, { ...EMPTY_FILTER, grade: "chung" })[0].title, "Bài của lớp 8A1");
   assert.equal(filterLessons(items, { ...EMPTY_FILTER, topic: "Dinh dưỡng" }).length, 1);
   assert.equal(filterLessons(items, { ...EMPTY_FILTER, source: "chua" }).length, 1);
-  assert.equal(filterLessons(items, { ...EMPTY_FILTER, kind: "gvcn" }).length, 1);
+  assert.equal(filterLessons(items, { ...EMPTY_FILTER, kind: "lop" }).length, 1);
   assert.equal(filterLessons(items, { ...EMPTY_FILTER, published: "chua" })[0].title, "Nháp");
   assert.equal(filterLessons(items, { ...EMPTY_FILTER, grade: "6", published: "da" }).length, 1);
 });

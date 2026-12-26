@@ -18,7 +18,7 @@ const RULES: { reason: GuardReason; pattern: RegExp }[] = [
     // "mình đã báo cô chủ nhiệm", "thầy cô đang đến", "mình đã gọi người giúp bạn"
     reason: "hua-da-bao",
     pattern:
-      /(mình|tớ|Sóc|Cú|Kiến)\s+(đã|vừa|sẽ)\s+(báo|gửi|nhắn|gọi|chuyển lời|kể)\s+(cho\s+|với\s+)?(thầy|cô|giáo viên|phòng tham vấn|tư vấn viên|bố mẹ|ba mẹ|người lớn|ai đó|người giúp)|(thầy cô|thầy|cô|người lớn|ai đó|người)\s+(đang|sẽ)\s+(đến|tới)\s+(ngay|giúp|với)/iu,
+      /(mình|tớ|Sóc|Cú|Kiến)\s+(đã|vừa|sẽ)\s+(báo|gửi|nhắn|gọi|chuyển lời|kể)\s+(cho\s+|với\s+)?(thầy|cô|giáo viên|phòng tham vấn|tư vấn viên|cán bộ tư vấn|bố mẹ|ba mẹ|người lớn|ai đó|người giúp)|(thầy cô|thầy|cô|người lớn|ai đó|người)\s+(đang|sẽ)\s+(đến|tới)\s+(ngay|giúp|với)/iu,
   },
   {
     reason: "chan-doan",

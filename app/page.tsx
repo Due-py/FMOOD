@@ -38,7 +38,7 @@ export default async function LandingPage() {
             <div className="order-2 mb-5 min-w-0 flex-1 rounded-[1.6rem] rounded-bl-md bg-surface px-4 py-3 text-left text-ink shadow-[0_12px_30px_rgb(0_0_0/0.18)] lg:mb-0 lg:inline-block lg:max-w-[380px] lg:px-6 lg:py-4">
               <p className="font-display text-[1.4rem] font-extrabold leading-tight lg:text-3xl">Chào bạn! 👋</p>
               <p className="mt-1 text-[13px] text-muted lg:text-[15px]">
-                Mình là {assistant.name}. Dùng mã lớp thầy cô chủ nhiệm đưa cho bạn để vào F-Mood nhé.
+                Mình là {assistant.name}. Dùng mã lớp thầy cô đưa cho bạn để vào F-Mood nhé.
               </p>
             </div>
             <MascotArt size={88} float className="order-1 lg:hidden" />
@@ -62,7 +62,7 @@ export default async function LandingPage() {
               ✨ Bắt đầu
             </span>
             <h1 className="mt-2 font-display text-[1.9rem] font-extrabold leading-none tracking-tight lg:text-[2.4rem]">Vào F-Mood</h1>
-            <p className="mb-4 mt-1.5 text-muted">Dùng mã lớp thầy cô chủ nhiệm đưa cho bạn.</p>
+            <p className="mb-4 mt-1.5 text-muted">Dùng mã lớp thầy cô đưa cho bạn.</p>
 
             <AuthForm />
 

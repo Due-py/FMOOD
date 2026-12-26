@@ -37,11 +37,11 @@ async function inBatches<T>(items: T[], size: number, run: (item: T) => Promise<
 async function removeWeek(registry: DemoRegistry): Promise<number> {
   const classIds = registry.loginClassIds ?? [];
   if (!classIds.length) return 0;
-  const { data: classes } = await db.from("classes").select("id, code, homeroom_teacher_id").in("id", classIds);
+  const { data: classes } = await db.from("classes").select("id, code, homeroom_teacher_id, wellbeing_teacher_id").in("id", classIds);
   const ok = (classes ?? []).filter((c) => isDemoCode(c.code as string));
   const okIds = ok.map((c) => c.id as string);
   const { data: people } = okIds.length ? await db.from("profiles").select("id").in("class_id", okIds) : { data: [] };
-  const candidates = [...(people ?? []).map((p) => p.id as string), ...ok.map((c) => c.homeroom_teacher_id as string).filter(Boolean)];
+  const candidates = [...(people ?? []).map((p) => p.id as string), ...ok.flatMap((c) => [c.homeroom_teacher_id as string, c.wellbeing_teacher_id as string]).filter(Boolean)];
   const users: string[] = [];
   await inBatches(candidates, 10, async (id) => {
     const { data } = await db.auth.admin.getUserById(id);
@@ -66,7 +66,7 @@ async function removeWeek(registry: DemoRegistry): Promise<number> {
 }
 
 function summary(d: WeekData) {
-  console.log(`Lớp ${d.classRow.name} · mã ${d.classRow.code} · GVCN ${d.teacher.nickname}`);
+  console.log(`Lớp ${d.classRow.name} · mã ${d.classRow.code} · GVBM Wellbeing ${d.teacher.nickname}`);
   for (const [k, v] of Object.entries(d)) if (Array.isArray(v) && k !== "students") console.log(`  ${k.padEnd(22)} ${v.length}`);
   console.log("\nTài khoản (mã lớp + biệt danh + mật khẩu chung DEMO_HS_PASSWORD):");
   for (const s of d.students) {
@@ -99,7 +99,7 @@ async function main() {
     db.from("lessons").select("slug").eq("published", true).is("class_id", null),
     db.from("profiles").select("id, nickname").eq("id", registry.showcase.counselor).maybeSingle(),
   ]);
-  if (!counselor) throw new Error("Không thấy tư vấn viên mẫu trong dữ liệu mẫu.");
+  if (!counselor) throw new Error("Không thấy cán bộ tư vấn tâm lý mẫu trong dữ liệu mẫu.");
   const data = buildWeek({
     now: new Date(),
     newId: randomUUID,
@@ -136,12 +136,12 @@ async function main() {
     const { error: te } = await db.auth.admin.createUser({
       id: data.teacher.id,
       email: demoEmail(data.teacher.id),
-      // GVCN mẫu: mật khẩu ngẫu nhiên, không ai đăng nhập
+      // GVBM Wellbeing mẫu: mật khẩu ngẫu nhiên, không ai đăng nhập
       password: randomBytes(24).toString("base64url"),
       email_confirm: true,
       app_metadata: { demo: true },
     });
-    if (te) throw new Error(`Tạo GVCN mẫu lỗi: ${te.message}`);
+    if (te) throw new Error(`Tạo GVBM Wellbeing mẫu lỗi: ${te.message}`);
     await inBatches(data.students, 8, async (s) => {
       const { error } = await db.auth.admin.createUser({
         id: s.id,
@@ -157,7 +157,7 @@ async function main() {
     const c = data.classRow;
     await insertAll("classes", [{ id: c.id, code: c.code, name: c.name, grade: c.grade, is_test: true }]);
     await insertAll("profiles", [
-      { id: data.teacher.id, nickname: data.teacher.nickname, role: "teacher", class_id: null, email: null, onboarded_at: data.students[0].created_at },
+      { id: data.teacher.id, nickname: data.teacher.nickname, role: "wellbeing", class_id: null, email: null, onboarded_at: data.students[0].created_at },
       ...data.students.map((s) => ({
         id: s.id,
         class_id: c.id,
@@ -170,7 +170,7 @@ async function main() {
         chat_style: s.chat_style,
       })),
     ]);
-    const { error: he } = await db.from("classes").update({ homeroom_teacher_id: data.teacher.id }).eq("id", c.id);
+    const { error: he } = await db.from("classes").update({ wellbeing_teacher_id: data.teacher.id }).eq("id", c.id);
     if (he) throw he;
     for (const table of [
       "checkins",

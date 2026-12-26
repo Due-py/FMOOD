@@ -3,6 +3,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
+// "teacher" (GVCN) ngừng dùng từ 26/12: chỉ còn để đọc được tài khoản cũ trong cơ sở dữ liệu, không vào được trang nào.
 export type Role = "student" | "teacher" | "counselor" | "admin" | "wellbeing";
 
 export type Profile = {
@@ -19,16 +20,19 @@ export type Profile = {
   must_change_password: boolean;
 };
 
-export const STAFF_ROLES: Role[] = ["teacher", "wellbeing", "counselor", "admin"];
+export const STAFF_ROLES: Role[] = ["wellbeing", "counselor", "admin"];
 
 export const ROLE_LABEL: Record<Role, string> = {
   student: "Học sinh",
-  teacher: "Giáo viên chủ nhiệm",
+  teacher: "GVCN (ngừng dùng)",
   // Demo 3: giáo viên bộ môn Wellbeing, chỉ xem số gộp của lớp mình dạy (migration 0030)
   wellbeing: "GVBM Wellbeing",
-  counselor: "Phòng tham vấn",
+  counselor: "Cán bộ tư vấn tâm lý",
   admin: "Admin",
 };
+
+/** Trang đăng nhập thầy cô kèm lời báo "vai trò này không còn dùng". */
+export const RETIRED_ROLE_LOGIN = "/staff/login?ly-do=vai-tro";
 
 /**
  * Người đang đăng nhập (đã xác thực chữ ký phiên đăng nhập).
@@ -82,6 +86,8 @@ export async function requireStaff(roles: Role[] = STAFF_ROLES): Promise<Profile
   const profile = await getCurrentProfile();
   if (!profile || profile.locked_at) redirect("/signout?to=/staff/login");
   if (profile.role === "student") redirect("/home");
+  // vai trò ngừng dùng (GVCN): đăng xuất kèm lời giải thích, không đưa về /staff để khỏi lặp chuyển trang
+  if (!STAFF_ROLES.includes(profile.role)) redirect(`/signout?to=${encodeURIComponent(RETIRED_ROLE_LOGIN)}`);
   if (!roles.includes(profile.role)) redirect("/staff");
   return profile;
 }

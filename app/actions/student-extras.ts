@@ -66,7 +66,7 @@ export type SurveySubmitResult =
 
 /**
  * Gửi phiếu khảo sát hoặc bài đo kỹ năng. Câu tự trả lời được kiểm tra an toàn giống trò chuyện:
- * nguy hiểm thì báo phòng tham vấn (khẩn) và hiện ngay câu trả lời soạn sẵn cho học sinh; đáng lo thì
+ * nguy hiểm thì báo cán bộ tư vấn tâm lý (khẩn) và hiện ngay câu trả lời soạn sẵn cho học sinh; đáng lo thì
  * ghi cảnh báo theo dõi. Cảnh báo chỉ kèm đúng câu hỏi và câu trả lời đó (phiếu ghi rõ ngoại lệ này).
  * Bài đo ghi thêm thời gian làm bài, số lần dán chữ bị chặn, câu tự kể có dùng AI (không có chữ học sinh viết).
  */
@@ -109,7 +109,7 @@ export async function submitSurvey(
       profile,
       type: "survey_risk",
       severity: risk === "urgent" ? "urgent" : "watch",
-      // bài đo: đoạn trích có dấu riêng để chỉ phòng tham vấn đọc (admin không đọc), không kèm tên phiếu (lần, đề)
+      // bài đo: đoạn trích có dấu riêng để chỉ cán bộ tư vấn tâm lý đọc (admin không đọc), không kèm tên phiếu (lần, đề)
       excerpt: risky
         .map((c) => `${kind === "test" ? TEST_ALERT_PREFIX : `Phiếu “${found.survey.title}”`} · ${shortQuestion(c.q.text)}\nTrả lời: ${c.answer}`)
         .join("\n\n"),

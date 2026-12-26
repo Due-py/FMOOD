@@ -39,12 +39,12 @@ const SUPPORT_KINDS = [
   "practice_done", "practice_feedback", "practice_revised", "practice_completed", "style_changed", "card_shown", "card_clicked",
 ];
 
-test("đúng 20 bạn, biệt danh không trùng và đăng nhập được (2–24 ký tự); một lớp MAU- có GVCN mẫu", () => {
+test("đúng 20 bạn, biệt danh không trùng và đăng nhập được (2–24 ký tự); một lớp MAU- có GVBM Wellbeing mẫu", () => {
   assert.equal(data.students.length, 20);
   assert.equal(new Set(data.students.map((s) => s.nickname.toLowerCase())).size, 20);
   for (const p of WEEK_PEOPLE) assert.ok(p.nickname.length >= 2 && p.nickname.length <= 24, p.nickname);
   assert.ok(isDemoCode(data.classRow.code) && data.classRow.code.length <= 12, data.classRow.code);
-  assert.equal(data.classRow.homeroom_teacher_id, data.teacher.id);
+  assert.equal(data.classRow.wellbeing_teacher_id, data.teacher.id);
 });
 
 test("cùng hạt giống và cùng lúc tạo → ra đúng cùng một bộ dữ liệu", () => {

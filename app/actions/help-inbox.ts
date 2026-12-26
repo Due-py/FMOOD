@@ -45,7 +45,7 @@ async function change(id: string, patch: Record<string, unknown>, action: string
 
 /**
  * Thầy cô được nhờ mở hộp lời nhờ và thấy lời nhờ này: ghi "thầy cô đã xem" (một lần, lần đầu) để học sinh biết
- * lời nhờ đang ở đâu. Chỉ người được nhờ mới ghi được (admin không ghi hộ lời nhờ gửi riêng GVCN).
+ * lời nhờ đang ở đâu. Chỉ người được nhờ mới ghi được (admin không ghi hộ lời nhờ gửi riêng thầy cô).
  */
 export async function markHelpSeen(ids: string[]): Promise<void> {
   const profile = await requirePage("/staff/loi-nho");

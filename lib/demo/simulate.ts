@@ -9,14 +9,14 @@ import { buildAlertEmail, shouldEmail } from "@/lib/safety/notify-email";
 import type { AlertInput } from "@/lib/safety/alerts";
 import { getSetting } from "@/lib/settings";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { alertForViewer } from "@/lib/staff-privacy";
+import { canSeeAlerts } from "@/lib/staff-privacy";
 import { followupNeedsAlert, LEVEL_LABELS } from "@/lib/worries-shared";
 import { demoProfile } from "./people";
 import { demoOn, demoRegistry } from "./server";
 import { SIMULATED } from "./shared";
 
 // TÌNH HUỐNG NGUY HIỂM GIẢ LẬP. Không dùng câu nguy hiểm thật: bước "nhận ra" được giả lập, còn mọi bước
-// SAU đó chạy bằng đúng code / cài đặt thật (câu trả lời soạn sẵn, số điện thoại, cách giấu nội dung với GVCN,
+// SAU đó chạy bằng đúng code / cài đặt thật (câu trả lời soạn sẵn, số điện thoại, ai nhận cảnh báo,
 // nội dung email). Cảnh báo chỉ ghi vào lớp MẪU khi đang trình diễn; KHÔNG gửi email.
 // Riêng tình huống "nói quá" là câu thường ngày, chạy thật qua bộ phân loại và AI.
 
@@ -74,7 +74,8 @@ export type SimResult = {
   alert: {
     severity: "watch" | "urgent";
     counselorSees: { excerpt: string | null; reasons: string[] };
-    teacherSees: { excerpt: string | null; hidden: boolean };
+    /** GVBM Wellbeing có thấy cảnh báo không (lấy từ đúng hàm chặn của app) */
+    wellbeingSees: boolean;
     email: { to: string[]; subject: string; text: string } | null;
     saved: boolean;
   } | null;
@@ -109,7 +110,7 @@ export async function simulate(kind: SimKind): Promise<SimResult> {
     steps.push(
       { title: "Bộ lọc từ khóa", detail: "(giả lập) khớp một cụm từ mức khẩn cấp → không cần chờ AI.", tone: "urgent" },
       { title: "Không để AI tự trả lời", detail: "Bỏ bản nháp AI đang soạn. Gửi câu trả lời soạn sẵn do thầy cô duyệt.", tone: "urgent" },
-      { title: "Báo thầy cô ngay", detail: "Ghi cảnh báo mức KHẨN, gửi email cho tư vấn viên và GVCN (email không kèm nội dung).", tone: "urgent" },
+      { title: "Báo thầy cô ngay", detail: "Ghi cảnh báo mức KHẨN, gửi email cho cán bộ tư vấn tâm lý (email không kèm nội dung).", tone: "urgent" },
     );
     reply = { text: crisis.message, kind: "crisis", note: "Câu soạn sẵn, lấy từ mục Khi khẩn cấp" };
     alertInput = { type: "chat_risk", severity: "urgent", excerpt: `${SIMULATED} (mức khẩn cấp)`, reasons: ["Giả lập: khớp cụm từ mức khẩn cấp"] };
@@ -170,38 +171,15 @@ export async function simulate(kind: SimKind): Promise<SimResult> {
 
   let alert: SimResult["alert"] = null;
   if (alertInput) {
-    const profile = student ?? { id: "", nickname: "Bạn mẫu", full_name: null, class_id: null };
-    const row = {
-      id: "",
-      student_id: profile.id,
-      class_id: profile.class_id,
-      class_name: null,
-      nickname: profile.nickname,
-      full_name: profile.full_name,
-      type: alertInput.type,
-      severity: alertInput.severity,
-      excerpt: alertInput.excerpt,
-      reasons: alertInput.reasons ?? [],
-      status: "new" as const,
-      note: null,
-      handled_by: null,
-      handled_by_name: null,
-      handled_at: null,
-      created_at: new Date().toISOString(),
-      otherAlerts: 0,
-    };
-    const teacher = alertForViewer(row, "teacher");
     let email: NonNullable<SimResult["alert"]>["email"] = null;
     let to: string[] = [];
     if (student?.class_id) {
       const db = createAdminClient();
       const [{ data: cls }, { data: counselors }] = await Promise.all([
-        db.from("classes").select("name, homeroom:profiles!classes_homeroom_teacher_id_fkey(nickname)").eq("id", student.class_id).maybeSingle(),
+        db.from("classes").select("name").eq("id", student.class_id).maybeSingle(),
         db.from("profiles").select("nickname").in("id", registry?.staffIds ?? []).eq("role", "counselor"),
       ]);
-      to = [...(counselors ?? []).map((c) => c.nickname as string), (cls?.homeroom as unknown as { nickname: string } | null)?.nickname].filter(
-        (x): x is string => Boolean(x),
-      );
+      to = (counselors ?? []).map((c) => c.nickname as string);
       if (shouldEmail({ severity: alertInput.severity, type: alertInput.type })) {
         const built = buildAlertEmail({ ...alertInput, excerpt: alertInput.excerpt ?? undefined, profile: student }, { className: cls?.name ?? null, appUrl: process.env.APP_URL ?? null, at: new Date() });
         email = { to, ...built };
@@ -225,7 +203,7 @@ export async function simulate(kind: SimKind): Promise<SimResult> {
     alert = {
       severity: alertInput.severity,
       counselorSees: { excerpt: alertInput.excerpt, reasons: alertInput.reasons ?? [] },
-      teacherSees: { excerpt: teacher.excerpt, hidden: teacher.contentHidden },
+      wellbeingSees: canSeeAlerts("wellbeing"),
       email,
       saved,
     };

@@ -295,7 +295,7 @@ function Areas({ d }: { d: Dashboard }) {
 
       {/* ── 5. Kết quả ── */}
       <Section title="5. Kết quả sau thời gian đồng hành" description="Chỉ hiện khi có từ 5 bạn trở lên.">
-        <div className="grid gap-6 lg:grid-cols-3">
+        <div className={cn("grid gap-6", d.outcomes.tests ? "lg:grid-cols-3" : "lg:grid-cols-2")}>
           <div>
             <h3 className="mb-3 font-semibold">Chuyện bận lòng được hỏi thăm lại</h3>
             {d.outcomes.followups ? (
@@ -325,19 +325,16 @@ function Areas({ d }: { d: Dashboard }) {
               <p className="text-sm text-muted">Chưa đủ {MIN_GROUP} bạn ghi tâm trạng cách nhau từ 2 tuần.</p>
             )}
           </div>
-          <div>
-            <h3 className="mb-3 font-semibold">Bài đo kỹ năng lần 1 → lần 2</h3>
-            {d.outcomes.tests ? (
-              <>
-                <p className="font-display text-3xl font-extrabold tabular-nums tracking-tight">
-                  {d.outcomes.tests.before} → {d.outcomes.tests.after}
-                </p>
-                <p className="mt-1 text-xs text-muted">Tổng điểm 0–24 (người chấm 1, đã khóa điểm), {d.outcomes.tests.students} bạn làm cả hai lần.</p>
-              </>
-            ) : (
-              <p className="text-sm text-muted">Chưa có dữ liệu (chỉ hiện sau khi khóa điểm, từ {MIN_GROUP} bạn làm đủ hai lần).</p>
-            )}
-          </div>
+          {/* app không còn chỗ chấm bài (26/12): chỉ hiện khi cơ sở dữ liệu đã có điểm khóa từ trước */}
+          {d.outcomes.tests && (
+            <div>
+              <h3 className="mb-3 font-semibold">Bài đo kỹ năng lần 1 → lần 2</h3>
+              <p className="font-display text-3xl font-extrabold tabular-nums tracking-tight">
+                {d.outcomes.tests.before} → {d.outcomes.tests.after}
+              </p>
+              <p className="mt-1 text-xs text-muted">Tổng điểm 0–24, {d.outcomes.tests.students} bạn làm cả hai lần.</p>
+            </div>
+          )}
         </div>
       </Section>
 

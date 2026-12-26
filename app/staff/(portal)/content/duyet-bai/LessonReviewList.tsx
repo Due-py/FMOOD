@@ -131,7 +131,7 @@ export function LessonReviewList({
         <select value={filter.kind} onChange={(e) => set({ kind: e.target.value as LessonFilter["kind"] })} aria-label="Loại bài" className={select}>
           <option value="">Mọi loại bài</option>
           <option value="chung">Bài chung</option>
-          <option value="gvcn">Bài GVCN soạn</option>
+          <option value="lop">Bài thầy cô soạn cho lớp</option>
         </select>
         <select value={filter.published} onChange={(e) => set({ published: e.target.value as LessonFilter["published"] })} aria-label="Đăng" className={select}>
           <option value="">Đã đăng và chưa đăng</option>

@@ -211,8 +211,8 @@ export function SurveyForm({
       {shown.some((q) => q.type === "text") && (
         <p className="text-xs text-muted">
           {isTest
-            ? "Người chấm và thầy cô không thấy tên em. Riêng khi câu em viết có dấu hiệu em đang gặp chuyện đáng lo, tư vấn viên của trường sẽ được báo, chỉ kèm đúng câu đó, để kịp hỗ trợ em."
-            : "Thầy cô chỉ xem kết quả chung của cả lớp. Riêng khi câu bạn tự viết có dấu hiệu bạn đang gặp nguy hiểm, phòng tham vấn sẽ được báo, chỉ kèm đúng câu đó, để kịp hỗ trợ bạn."}
+            ? "Thầy cô không thấy tên em. Riêng khi câu em viết có dấu hiệu em đang gặp chuyện đáng lo, cán bộ tư vấn tâm lý của trường sẽ được báo, chỉ kèm đúng câu đó, để kịp hỗ trợ em."
+            : "Thầy cô chỉ xem kết quả chung của cả lớp. Riêng khi câu bạn tự viết có dấu hiệu bạn đang gặp nguy hiểm, cán bộ tư vấn tâm lý sẽ được báo, chỉ kèm đúng câu đó, để kịp hỗ trợ bạn."}
         </p>
       )}
       {error && <p role="alert" className="rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger">{error}</p>}

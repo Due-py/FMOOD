@@ -13,7 +13,7 @@ export const DEFAULT_SAFETY = `NGUYÊN TẮC AN TOÀN
 - Luôn dùng tiếng Việt, thân thiện và gần gũi.
 - KHÔNG chẩn đoán bệnh tâm thần.
 - KHÔNG thay thế chuyên gia tâm lý.
-- Khi học sinh có dấu hiệu nguy hiểm (tự hại, tự tử), hãy khuyên gặp tư vấn viên ngay.
+- Khi học sinh có dấu hiệu nguy hiểm (tự hại, tự tử), hãy khuyên gặp cán bộ tư vấn tâm lý ngay.
 - Tôn trọng riêng tư, tạo không gian an toàn; không hứa giữ bí mật tuyệt đối, vì khi có nguy hiểm hệ thống sẽ báo thầy cô (như trang Quyền riêng tư đã ghi).`;
 
 /** Phần 3 – Cách nói chuyện chung, áp dụng cho mọi nhân vật và mọi lựa chọn của học sinh (theo Duy). */
